@@ -1,8 +1,9 @@
+
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   House, ArrowDownCircle, ArrowUpCircle, Wallet, PiggyBank,
-  CalendarDays, ChartColumn, List, LogOut, Ellipsis,
+  CalendarDays, ChartColumn, List, LogOut, Ellipsis, Tags,
 } from 'lucide-react'
 import { supabase } from './supabase'
 import Login from './Login'
@@ -14,6 +15,7 @@ import Metas from './Metas'
 import Calendario from './Calendario'
 import Estadisticas from './Estadisticas'
 import Historial from './Historial'
+import Categorias from './Categorias'
 import NuevaClave from './NuevaClave'
 
 const secciones = [
@@ -25,6 +27,7 @@ const secciones = [
   { id: 'calendario', nombre: 'Calendario', Icono: CalendarDays },
   { id: 'estadistica', nombre: 'Estadísticas', Icono: ChartColumn },
   { id: 'historial', nombre: 'Historial', Icono: List },
+  { id: 'categoria', nombre: 'Categorías', Icono: Tags },
 ] as const
 
 type Vista = (typeof secciones)[number]['id']
@@ -39,6 +42,7 @@ function Contenido({ vista }: { vista: Vista }) {
     case 'calendario': return <Calendario />
     case 'estadistica': return <Estadisticas />
     case 'historial': return <Historial />
+    case 'categoria': return <Categorias />
   }
 }
 
@@ -94,7 +98,7 @@ export default function App() {
       </main>
 
       {/* Teléfono: barra inferior */}
-      <nav className="fixed inset-x-0 bottom-0 border-t border-[#E1E6F0] bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 border-t border-[#E1E6F0] bg-[#FFFFFF] pb-[env(safe-area-inset-bottom)] md:hidden">
         {mas && (
           <div className="grid grid-cols-2 gap-2 border-b border-[#E1E6F0] p-3">
             {secciones.slice(4).map(({ id, nombre, Icono }) => (
