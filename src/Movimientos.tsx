@@ -1,6 +1,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
+import IconoCategoria from './IconoCategoria'
 
 type Categoria = { id: string; nombre: string }
 
@@ -207,7 +208,8 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
 
                     {lista.map(m => (
                         <li key={m.id} className="flex flex-wrap justify-between gap-3 py-3">
-                            <span>
+                            <span className="flex items-center gap-2">
+                                <IconoCategoria nombre={m.categorias?.nombre} />
                                 {m.fecha} · {m.categorias?.nombre} {m[columna]} {m.descripcion}
                             </span>
 

@@ -1,7 +1,10 @@
+
 import { useEffect, useState } from 'react'
 import { Wallet, ArrowDownCircle, ArrowUpCircle, Scale, PiggyBank } from 'lucide-react'
 import { supabase } from './supabase'
 import { imagenes } from './imagenes'
+import PresupuestoRestante from './PresupuestoRestante'
+import IconoCategoria from './IconoCategoria'
 
 type Resumen = {
     saldo: number
@@ -54,6 +57,7 @@ export default function Dashboard() {
     const balance = Number(r.ingresos_mes) - Number(r.gastos_mes)
     const ahorro = Number(r.ingresos_mes)
         ? `${Math.round((balance / Number(r.ingresos_mes)) * 100)} %` : 'Sin ingresos'
+
     const tarjetas = [
         {
             titulo: 'Ingresos del mes', valor: bs(r.ingresos_mes), Icono: ArrowDownCircle,
@@ -93,21 +97,28 @@ export default function Dashboard() {
                 </div>
             </div>
 
-            <aside className="rounded-2xl bg-slate-800 p-4 xl:mt-10">
-                <h2 className="mb-2 font-bold">Actividad reciente</h2>
-                {movs.length === 0 && <p>Aún no hay movimientos.</p>}
-                {movs.map(m => (
-                    <div key={m.id} className="mb-2 rounded-xl bg-slate-900 p-3">
-                        <p className="font-semibold">{m.descripcion || m.categorias?.nombre}</p>
-                        <p className="flex justify-between gap-2 text-sm">
-                            <span className="text-slate-400">{m.fecha}</span>
-                            <span className={m.tipo === 'gasto' ? 'text-rose-400' : 'text-emerald-400'}>
-                                {m.tipo === 'gasto' ? '−' : '+'} {bs(m.importe)}
-                            </span>
-                        </p>
-                    </div>
-                ))}
-            </aside>
+            <div className="space-y-4 xl:mt-10">
+                <PresupuestoRestante />
+
+                <aside className="rounded-2xl bg-slate-800 p-4">
+                    <h2 className="mb-2 font-bold">Actividad reciente</h2>
+                    {movs.length === 0 && <p>Aún no hay movimientos.</p>}
+                    {movs.map(m => (
+                        <div key={m.id} className="mb-2 rounded-xl bg-slate-900 p-3">
+                            <p className="font-semibold">
+                                <IconoCategoria nombre={m.categorias?.nombre} />
+                                {m.descripcion || m.categorias?.nombre}
+                            </p>
+                            <p className="flex justify-between gap-2 text-sm">
+                                <span className="text-slate-400">{m.fecha}</span>
+                                <span className={m.tipo === 'gasto' ? 'text-rose-400' : 'text-emerald-400'}>
+                                    {m.tipo === 'gasto' ? '−' : '+'} {bs(m.importe)}
+                                </span>
+                            </p>
+                        </div>
+                    ))}
+                </aside>
+            </div>
         </section>
     )
 }

@@ -55,8 +55,8 @@ export default function RegistroRapido({ onGuardado }: { onGuardado: () => void 
                             type="button"
                             onClick={() => setTipo(t)}
                             className={`rounded-full px-4 py-2 capitalize ${tipo === t
-                                    ? 'bg-slate-600 text-white'
-                                    : 'bg-slate-800 text-white'
+                                ? 'bg-slate-600 text-white'
+                                : 'bg-slate-800 text-white'
                                 }`}
                         >
                             {t}
