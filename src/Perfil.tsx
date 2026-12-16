@@ -29,6 +29,9 @@ export default function Perfil() {
     const [tema, setTema] = useState(
         document.documentElement.dataset.tema ?? 'claro'
     )
+    const [avisosActivos, setAvisosActivos] = useState(
+        localStorage.getItem('avisos') !== 'no'
+    )
 
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -135,9 +138,13 @@ export default function Perfil() {
 
     function cambiarTema() {
         const nuevoTema = tema === 'oscuro' ? 'claro' : 'oscuro'
-
         ponerTema(nuevoTema)
         setTema(nuevoTema)
+    }
+
+    function cambiarAvisos(activados: boolean) {
+        localStorage.setItem('avisos', activados ? 'si' : 'no')
+        setAvisosActivos(activados)
     }
 
     const ver = (c: Campo) =>
@@ -311,35 +318,52 @@ export default function Perfil() {
                 </button>
             </div>
 
-            {/* Apariencia */}
-            <div className="space-y-3 rounded-2xl bg-slate-800 p-4">
+            {/* Apariencia y avisos */}
+            <div className="space-y-4 rounded-2xl bg-slate-800 p-4">
+
                 <div>
                     <p className="font-bold">Apariencia</p>
                     <p className="text-sm text-slate-400">
                         Personaliza los colores de la aplicación.
                     </p>
-                </div>
 
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <p className="font-semibold">
-                            Tema {tema === 'oscuro' ? 'oscuro' : 'claro'}
-                        </p>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                        <div>
+                            <p className="font-semibold">
+                                Tema {tema === 'oscuro' ? 'oscuro' : 'claro'}
+                            </p>
 
-                        <p className="text-sm text-slate-400">
-                            {tema === 'oscuro'
-                                ? 'Azul grisáceo oscuro'
-                                : 'Paleta clara original'}
-                        </p>
+                            <p className="text-sm text-slate-400">
+                                {tema === 'oscuro'
+                                    ? 'Azul grisáceo oscuro'
+                                    : 'Paleta clara original'}
+                            </p>
+                        </div>
+
+                        <button
+                            className="rounded-xl bg-emerald-600 px-4 py-2"
+                            onClick={cambiarTema}
+                        >
+                            Cambiar tema
+                        </button>
                     </div>
-
-                    <button
-                        className="rounded-xl bg-emerald-600 px-4 py-2"
-                        onClick={cambiarTema}
-                    >
-                        Cambiar tema
-                    </button>
                 </div>
+
+                <div className="border-t border-slate-700 pt-4">
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={avisosActivos}
+                            onChange={e => cambiarAvisos(e.target.checked)}
+                        />
+                        <span>Mostrar avisos en este dispositivo</span>
+                    </label>
+
+                    <p className="mt-1 text-sm text-slate-400">
+                        Recibe alertas cuando tus gastos se acerquen al límite de tus presupuestos.
+                    </p>
+                </div>
+
             </div>
 
         </section>

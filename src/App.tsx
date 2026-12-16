@@ -20,6 +20,7 @@ import Categorias from './Categorias'
 import Perfil from './Perfil'
 import RegistroRapido from './RegistroRapido'
 import NuevaClave from './NuevaClave'
+import Avisos from './Avisos'
 
 const secciones = [
   { id: 'inicio', nombre: 'Inicio', Icono: House },
@@ -142,6 +143,9 @@ export default function App() {
         <h1 className="text-lg font-bold">
           Mis Finanzas / {secciones.find(s => s.id === vista)?.nombre}
         </h1>
+
+        {/* Avisos de presupuestos */}
+        <Avisos key={`${vista}-${version}`} />
 
         <Contenido key={version} vista={vista} />
 
