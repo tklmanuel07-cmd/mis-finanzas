@@ -1,80 +1,147 @@
 import { useEffect, useState } from 'react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, ResponsiveContainer } from 'recharts'
+import {
+    BarChart, Bar, AreaChart, Area, PieChart, Pie,
+    XAxis, YAxis, Tooltip, Legend, ResponsiveContainer,
+} from 'recharts'
 import { supabase } from './supabase'
 
-type Fila = { importe: number; fecha: string; categorias: { nombre: string } | null }
+type Fila = { fecha: string; tipo: 'ingreso' | 'gasto'; categoria: string; total: number }
+type Aporte = { fecha: string; importe: number }
+type Periodo = 'semana' | 'mes' | 'año'
 
 const colores = ['#4F5D85', '#8294BA', '#A8B4D8', '#252D43', '#B9A7D1',
     '#6F8FB0', '#C9A5B8', '#7E9F9A', '#9A94B8', '#C3CADF']
 const bs = (v: unknown) => `Bs ${Number(v).toFixed(2)}`
+const iso = (d: Date) => d.toISOString().slice(0, 10)
+const suma = (l: number[]) => l.reduce((s, v) => s + Math.round(Number(v) * 100), 0) / 100
+
+// Primer día del periodo; "salto = -1" da el periodo anterior
+function inicioDe(hoy: string, periodo: Periodo, salto = 0) {
+    const d = new Date(`${hoy}T12:00:00Z`)
+    if (periodo === 'semana') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + salto * 7)
+    if (periodo === 'mes') { d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + salto) }
+    if (periodo === 'año') { d.setUTCMonth(0, 1); d.setUTCFullYear(d.getUTCFullYear() + salto) }
+    return iso(d)
+}
+
+function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+    return (
+        <article className="min-w-0 rounded-2xl bg-slate-800 p-4">
+            <h2 className="mb-3 font-bold">{titulo}</h2>
+            {children}
+        </article>
+    )
+}
 
 export default function Graficos() {
-    const [filas, setFilas] = useState<Fila[] | null>(null)
+    const [datos, setDatos] = useState<{ filas: Fila[]; aportes: Aporte[] } | null>(null)
+    const [periodo, setPeriodo] = useState<Periodo>('semana')
     const [error, setError] = useState(false)
 
-    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' })
-    const dias = Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(`${hoy}T12:00:00Z`)
-        d.setUTCDate(d.getUTCDate() - (6 - i))
-        return d.toISOString().slice(0, 10)
-    })
-    const inicioMes = `${hoy.slice(0, 7)}-01`
-    const desde = dias[0] < inicioMes ? dias[0] : inicioMes
-
     useEffect(() => {
-        supabase.from('movimientos')
-            .select('importe, fecha, categorias(nombre)')
-            .eq('tipo', 'gasto').gte('fecha', desde).lte('fecha', hoy)
-            .then(({ data, error }) => {
-                if (error) setError(true)
-                else setFilas(data as unknown as Fila[])
-            })
-    }, [desde, hoy])
+        Promise.all([
+            supabase.rpc('totales_diarios'),
+            supabase.from('aportaciones').select('fecha, importe'),
+        ]).then(([m, a]) => {
+            if (m.error || a.error) setError(true)
+            else setDatos({ filas: m.data as Fila[], aportes: a.data })
+        })
+    }, [])
 
-    if (error) return <p role="alert">No se pudieron cargar los gráficos.</p>
-    if (!filas) return <p>Cargando…</p>
+    if (error) return <p role="alert">No se pudieron cargar las gráficas.</p>
+    if (!datos) return <p className="animate-pulse">Cargando gráficas…</p>
 
-    const sumar = (l: Fila[]) => l.reduce((s, f) => s + Math.round(Number(f.importe) * 100), 0) / 100
+    const { filas, aportes } = datos
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' })
+    const desde = inicioDe(hoy, periodo)
+    const animar = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    const semana = dias.map(d => ({
-        dia: `${d.slice(8)}/${d.slice(5, 7)}`,
-        total: sumar(filas.filter(f => f.fecha === d)),
-    }))
+    const claves: string[] = []
+    for (const d = new Date(`${desde}T12:00:00Z`); iso(d) <= hoy; d.setUTCDate(d.getUTCDate() + 1)) {
+        const clave = periodo === 'año' ? iso(d).slice(0, 7) : iso(d)
+        if (!claves.includes(clave)) claves.push(clave)
+    }
 
-    const delMes = filas.filter(f => f.fecha >= inicioMes)
-    const nombres = [...new Set(delMes.map(f => f.categorias?.nombre ?? 'Sin categoría'))]
-    const porCategoria = nombres.map((n, i) => ({
-        name: n,
-        value: sumar(delMes.filter(f => (f.categorias?.nombre ?? 'Sin categoría') === n)),
+    const serie = claves.map(k => {
+        const delTramo = filas.filter(f => f.fecha.startsWith(k) && f.fecha <= hoy)
+        const fin = periodo === 'año' ? `${k}-31` : k
+        const corte = fin < hoy ? fin : hoy
+        const saldo = suma([
+            ...filas.filter(f => f.fecha <= corte)
+                .map(f => (f.tipo === 'ingreso' ? Number(f.total) : -Number(f.total))),
+            ...aportes.filter(a => a.fecha <= corte).map(a => -Number(a.importe)),
+        ])
+        return {
+            nombre: periodo === 'año' ? k.slice(5) : `${k.slice(8)}/${k.slice(5, 7)}`,
+            Ingresos: suma(delTramo.filter(f => f.tipo === 'ingreso').map(f => f.total)),
+            Gastos: suma(delTramo.filter(f => f.tipo === 'gasto').map(f => f.total)),
+            Saldo: saldo,
+        }
+    })
+
+    const gastos = filas.filter(f => f.tipo === 'gasto')
+    const actuales = gastos.filter(f => f.fecha >= desde && f.fecha <= hoy)
+    const anteriores = gastos.filter(f => f.fecha >= inicioDe(hoy, periodo, -1) && f.fecha < desde)
+    const porCategoria = [...new Set(actuales.map(f => f.categoria))].map((name, i) => ({
+        name,
+        value: suma(actuales.filter(f => f.categoria === name).map(f => f.total)),
         fill: colores[i % colores.length],
     }))
 
     return (
-        <section className="grid gap-4 lg:grid-cols-2">
-            <article className="min-w-0 rounded-2xl bg-slate-800 p-4">
-                <h2 className="mb-3 font-bold">Gastos de los últimos 7 días</h2>
-                <ResponsiveContainer width="100%" height={260}>
-                    <BarChart data={semana}>
-                        <XAxis dataKey="dia" stroke="#cbd5e1" />
-                        <YAxis stroke="#cbd5e1" />
-                        <Tooltip formatter={bs} contentStyle={{ color: '#0f172a' }} />
-                        <Bar dataKey="total" name="Gastado" fill="#8294BA" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                </ResponsiveContainer>
-            </article>
+        <section className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+                {(['semana', 'mes', 'año'] as const).map(p => (
+                    <button key={p} onClick={() => setPeriodo(p)}
+                        className={`rounded-full px-4 py-2 capitalize ${periodo === p ? 'bg-slate-600' : 'bg-slate-800'}`}>
+                        {p}
+                    </button>
+                ))}
+                <p className="text-sm text-slate-400">
+                    Gastado: {bs(suma(actuales.map(f => f.total)))} · Periodo anterior completo:{' '}
+                    {bs(suma(anteriores.map(f => f.total)))}
+                </p>
+            </div>
 
-            <article className="min-w-0 rounded-2xl bg-slate-800 p-4">
-                <h2 className="mb-3 font-bold">Gastos del mes por categoría</h2>
-                {porCategoria.length === 0 ? <p>Aún no hay gastos este mes.</p> : (
+            <div className="grid gap-4 xl:grid-cols-2">
+                <Tarjeta titulo="Ingresos y gastos">
                     <ResponsiveContainer width="100%" height={260}>
-                        <PieChart>
-                            <Pie data={porCategoria} dataKey="value" nameKey="name" outerRadius={80} />
+                        <BarChart data={serie}>
+                            <XAxis dataKey="nombre" />
+                            <YAxis width={50} />
                             <Tooltip formatter={bs} />
                             <Legend />
-                        </PieChart>
+                            <Bar dataKey="Ingresos" fill="#A8B4D8" radius={[8, 8, 0, 0]} isAnimationActive={animar} />
+                            <Bar dataKey="Gastos" fill="#4F5D85" radius={[8, 8, 0, 0]} isAnimationActive={animar} />
+                        </BarChart>
                     </ResponsiveContainer>
-                )}
-            </article>
+                </Tarjeta>
+
+                <Tarjeta titulo="Evolución del saldo">
+                    <ResponsiveContainer width="100%" height={260}>
+                        <AreaChart data={serie}>
+                            <XAxis dataKey="nombre" />
+                            <YAxis width={50} />
+                            <Tooltip formatter={bs} />
+                            <Area dataKey="Saldo" stroke="#4F5D85" fill="#DCE1F0" strokeWidth={3}
+                                dot isAnimationActive={animar} />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                </Tarjeta>
+
+                <Tarjeta titulo="Gastos por categoría">
+                    {porCategoria.length === 0 ? <p>No hay gastos en este periodo.</p> : (
+                        <ResponsiveContainer width="100%" height={280}>
+                            <PieChart>
+                                <Pie data={porCategoria} dataKey="value" nameKey="name"
+                                    innerRadius={50} outerRadius={85} isAnimationActive={animar} />
+                                <Tooltip formatter={bs} />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    )}
+                </Tarjeta>
+            </div>
         </section>
     )
 }
