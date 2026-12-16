@@ -103,14 +103,14 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  const activo = 'bg-[#8294BA]/30 text-[#252D43]'
-  const inactivo = 'text-[#5F6880]'
+  const activo = 'bg-[#8294BA]/30 text-[#252D43] dark:text-[#EEF1FA]'
+  const inactivo = 'text-[#5F6880] dark:text-[#AEB6CC]'
 
   return (
     <div className="min-h-screen">
 
       {/* Computadora: barra lateral */}
-      <aside className="fixed left-4 top-4 bottom-4 hidden w-16 flex-col items-center gap-2 overflow-y-auto rounded-full bg-[#DCE1F0] py-4 md:flex">
+      <aside className="fixed left-4 top-4 bottom-4 hidden w-16 flex-col items-center gap-2 overflow-y-auto rounded-full border border-[#E1E6F0] bg-[#DCE1F0] py-4 md:flex dark:border-[#343D5C] dark:bg-[#222941]">
 
         {secciones.map(({ id, nombre, Icono }) => (
           <button
@@ -119,7 +119,7 @@ export default function App() {
             title={nombre}
             aria-label={nombre}
             aria-current={vista === id ? 'page' : undefined}
-            className={`shrink-0 rounded-full p-3 ${vista === id ? activo : inactivo
+            className={`shrink-0 rounded-full p-3 transition-colors ${vista === id ? activo : inactivo
               }`}
           >
             <Icono size={22} />
@@ -153,10 +153,10 @@ export default function App() {
       </main>
 
       {/* Teléfono: barra inferior */}
-      <nav className="fixed inset-x-0 bottom-0 border-t border-[#E1E6F0] bg-[#FFFFFF] pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 border-t border-[#E1E6F0] bg-[#FFFFFF] pb-[env(safe-area-inset-bottom)] md:hidden dark:border-[#343D5C] dark:bg-[#222941]">
 
         {mas && (
-          <div className="grid grid-cols-2 gap-2 border-b border-[#E1E6F0] p-3">
+          <div className="grid grid-cols-2 gap-2 border-b border-[#E1E6F0] p-3 dark:border-[#343D5C]">
 
             {secciones.slice(4).map(({ id, nombre, Icono }) => (
               <button
