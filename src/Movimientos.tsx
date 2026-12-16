@@ -13,6 +13,8 @@ type Movimiento = {
     descripcion: string | null
     fuente: string | null
     metodo_pago: string | null
+    notas: string | null
+    tipo_ingreso: string | null
     categorias: { nombre: string } | null
 }
 
@@ -37,10 +39,13 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
     const [mensaje, setMensaje] = useState('')
     const [guardando, setGuardando] = useState(false)
 
+    const [notas, setNotas] = useState('')
+    const [clase, setClase] = useState('')
+
     async function cargar() {
         const { data, error } = await supabase
             .from('movimientos')
-            .select('id, importe, fecha, categoria_id, descripcion, fuente, metodo_pago, categorias(nombre)')
+            .select('id, importe, fecha, categoria_id, descripcion, fuente, metodo_pago, notas, tipo_ingreso, categorias(nombre)')
             .eq('tipo', tipo)
             .order('fecha', { ascending: false })
             .order('creado_en', { ascending: false })
@@ -67,6 +72,8 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
         setFecha(hoy())
         setExtra('')
         setDescripcion('')
+        setNotas('')
+        setClase('')
     }
 
     async function guardar(e: FormEvent) {
@@ -80,6 +87,8 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
             fecha,
             descripcion: descripcion.trim() || null,
             [columna]: extra.trim() || null,
+            notas: notas.trim() || null,
+            tipo_ingreso: tipo === 'ingreso' ? clase || null : null,
         }
 
         const { error } = editando
@@ -103,6 +112,8 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
         setFecha(m.fecha)
         setExtra(m[columna] ?? '')
         setDescripcion(m.descripcion ?? '')
+        setNotas(m.notas ?? '')
+        setClase(m.tipo_ingreso ?? '')
         setMensaje('')
         window.scrollTo({ top: 0, behavior: 'smooth' })
     }
@@ -180,6 +191,19 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
                     onChange={e => setDescripcion(e.target.value)}
                 />
 
+                {tipo === 'ingreso' && (
+                    <select className={campo} aria-label="Tipo de ingreso"
+                        value={clase} onChange={e => setClase(e.target.value)}>
+                        <option value="">Tipo de ingreso (opcional)</option>
+                        <option>Ocasional</option>
+                        <option>Fijo</option>
+                        <option>Extra</option>
+                    </select>
+                )}
+
+                <textarea className={campo} aria-label="Notas" placeholder="Notas (opcional)" rows={2}
+                    value={notas} onChange={e => setNotas(e.target.value)} />
+
                 <button
                     disabled={guardando}
                     className="w-full rounded-lg bg-emerald-500 p-3 font-semibold text-slate-950 disabled:opacity-50"
@@ -211,6 +235,8 @@ export default function Movimientos({ tipo, soloFormulario, onGuardado }: {
                             <span className="flex items-center gap-2">
                                 <IconoCategoria nombre={m.categorias?.nombre} />
                                 {m.fecha} · {m.categorias?.nombre} {m[columna]} {m.descripcion}
+                                {m.tipo_ingreso && <small className="block">{m.tipo_ingreso}</small>}
+                                {m.notas && <small className="block text-slate-400">{m.notas}</small>}
                             </span>
 
                             <strong className={tipo === 'gasto' ? 'text-rose-400' : 'text-emerald-400'}>
