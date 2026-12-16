@@ -14,6 +14,7 @@ import Metas from './Metas'
 import Calendario from './Calendario'
 import Estadisticas from './Estadisticas'
 import Historial from './Historial'
+import NuevaClave from './NuevaClave'
 
 const secciones = [
   { id: 'inicio', nombre: 'Inicio', Icono: House },
@@ -57,6 +58,7 @@ export default function App() {
 
   if (!listo) return <p className="p-6">Cargando…</p>
   if (!session) return <Login />
+  if (new URLSearchParams(window.location.search).has('recuperar')) return <NuevaClave />
 
   function ir(v: Vista) {
     setVista(v)
