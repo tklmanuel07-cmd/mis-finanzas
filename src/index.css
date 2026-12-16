@@ -1,1 +1,78 @@
 @import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+@theme {
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --radius-2xl: 1.25rem;
+
+  /* Por ahora reutilizamos los nombres que ya usa tu código */
+  --color-white: #252D43;
+  /* texto principal */
+  --color-slate-950: #EEF1FA;
+  /* fondo */
+  --color-slate-900: #F5F7FD;
+  /* campos */
+  --color-slate-800: #FFFFFF;
+  /* tarjetas */
+  --color-slate-700: #E1E6F0;
+  /* bordes */
+  --color-slate-600: #A8B4D8;
+  /* selección */
+  --color-slate-400: #5F6880;
+  /* texto secundario */
+  --color-slate-300: #5F6880;
+  --color-emerald-600: #A8B4D8;
+  /* botones suaves */
+  --color-emerald-500: #4F5D85;
+  /* botón principal */
+  --color-emerald-400: #2F7D6D;
+  /* ingresos */
+  --color-rose-400: #B4536A;
+  /* gastos */
+  --color-rose-500: #C8667C;
+  --color-sky-400: #4F6591;
+  --color-amber-300: #8A5A0A;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: #EEF1FA;
+  color: #252D43;
+  font-family: var(--font-sans);
+}
+
+.rounded-2xl {
+  box-shadow: 0 8px 24px rgb(37 45 67 / 0.06);
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: #5F6880;
+}
+
+button {
+  cursor: pointer;
+  transition: transform .15s, filter .15s;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(.96);
+}
+
+button:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+button:disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
