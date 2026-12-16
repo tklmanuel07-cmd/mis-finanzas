@@ -42,9 +42,11 @@ export default function Graficos() {
         Promise.all([
             supabase.rpc('totales_diarios'),
             supabase.from('aportaciones').select('fecha, importe'),
-        ]).then(([m, a]) => {
-            if (m.error || a.error) setError(true)
-            else setDatos({ filas: m.data as Fila[], aportes: a.data })
+            supabase.from('flujo_prestamos').select('fecha, cambio'),
+        ]).then(([m, a, p]) => {
+            if (m.error || a.error || p.error) return setError(true)
+            const prestamos = (p.data ?? []).map(x => ({ fecha: x.fecha, importe: -Number(x.cambio) }))
+            setDatos({ filas: (m.data ?? []) as Fila[], aportes: [...(a.data ?? []), ...prestamos] })
         })
     }, [])
 

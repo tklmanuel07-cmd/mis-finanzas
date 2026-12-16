@@ -1,9 +1,8 @@
-
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   House, ArrowDownCircle, ArrowUpCircle, Wallet, PiggyBank,
-  CalendarDays, ChartColumn, List, LogOut, Ellipsis, Tags, User,
+  CalendarDays, ChartColumn, List, LogOut, Ellipsis, Tags, User, HandCoins,
 } from 'lucide-react'
 
 import { supabase } from './supabase'
@@ -13,6 +12,7 @@ import Graficos from './Graficos'
 import Movimientos from './Movimientos'
 import Presupuestos from './Presupuestos'
 import Metas from './Metas'
+import Prestamos from './Prestamos'
 import Calendario from './Calendario'
 import Estadisticas from './Estadisticas'
 import Historial from './Historial'
@@ -28,6 +28,7 @@ const secciones = [
   { id: 'ingreso', nombre: 'Ingresos', Icono: ArrowDownCircle },
   { id: 'meta', nombre: 'Metas', Icono: PiggyBank },
   { id: 'presupuesto', nombre: 'Presupuestos', Icono: Wallet },
+  { id: 'prestamo', nombre: 'Préstamos', Icono: HandCoins },
   { id: 'calendario', nombre: 'Calendario', Icono: CalendarDays },
   { id: 'estadistica', nombre: 'Estadísticas', Icono: ChartColumn },
   { id: 'historial', nombre: 'Historial', Icono: List },
@@ -56,6 +57,9 @@ function Contenido({ vista }: { vista: Vista }) {
 
     case 'presupuesto':
       return <Presupuestos />
+
+    case 'prestamo':
+      return <Prestamos />
 
     case 'calendario':
       return <Calendario />
