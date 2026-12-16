@@ -34,7 +34,7 @@ export default function Login() {
 
     return (
         <main className="grid min-h-screen place-items-center bg-[#A8B4D8] p-4">
-            <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2">
+            <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-[#FFFFFF] shadow-xl md:grid-cols-2">
                 <div className="relative h-44 bg-[#DCE1F0] md:h-auto">
                     <img src={imagenes.login} alt=""
                         onError={e => (e.currentTarget.style.display = 'none')}

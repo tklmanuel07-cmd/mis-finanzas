@@ -4,8 +4,8 @@ import { supabase } from './supabase'
 
 type Fila = { importe: number; fecha: string; categorias: { nombre: string } | null }
 
-const colores = ['#34d399', '#38bdf8', '#a78bfa', '#fb7185', '#fbbf24',
-    '#22d3ee', '#f472b6', '#a3e635', '#fb923c', '#94a3b8']
+const colores = ['#4F5D85', '#8294BA', '#A8B4D8', '#252D43', '#B9A7D1',
+    '#6F8FB0', '#C9A5B8', '#7E9F9A', '#9A94B8', '#C3CADF']
 const bs = (v: unknown) => `Bs ${Number(v).toFixed(2)}`
 
 export default function Graficos() {
@@ -58,7 +58,7 @@ export default function Graficos() {
                         <XAxis dataKey="dia" stroke="#cbd5e1" />
                         <YAxis stroke="#cbd5e1" />
                         <Tooltip formatter={bs} contentStyle={{ color: '#0f172a' }} />
-                        <Bar dataKey="total" name="Gastado" fill="#fb7185" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="total" name="Gastado" fill="#8294BA" radius={[6, 6, 0, 0]} />
                     </BarChart>
                 </ResponsiveContainer>
             </article>

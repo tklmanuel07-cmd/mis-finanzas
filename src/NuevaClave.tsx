@@ -17,7 +17,7 @@ export default function NuevaClave() {
             <h1 className="text-xl font-bold">Nueva contraseña</h1>
             <input type="password" autoComplete="new-password" minLength={8} required
                 aria-label="Nueva contraseña" value={clave} onChange={e => setClave(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E6F0] bg-white p-3 text-[#252D43]" />
+                className="w-full rounded-xl border border-[#E1E6F0] bg-[#FFFFFF] p-3 text-[#252D43]" />
             <button className="w-full rounded-xl bg-emerald-500 p-3 text-[#FFFFFF]">Guardar</button>
             {mensaje && <p role="alert">{mensaje}</p>}
         </form>
