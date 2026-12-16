@@ -8,11 +8,12 @@ import Movimientos from './Movimientos'
 import Presupuestos from './Presupuestos'
 import Metas from './Metas'
 import Calendario from './Calendario'
+import Estadisticas from './Estadisticas'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [listo, setListo] = useState(false)
-  const [vista, setVista] = useState<'inicio' | 'gasto' | 'ingreso' | 'presupuesto' | 'meta' | 'calendario'>('inicio')
+  const [vista, setVista] = useState<'inicio' | 'gasto' | 'ingreso' | 'presupuesto' | 'meta' | 'calendario' | 'estadistica'>('inicio')
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_evento, s) => {
@@ -35,7 +36,7 @@ export default function App() {
         Cerrar sesión
       </button>
       <nav className="flex flex-wrap gap-2">
-        {(['inicio', 'gasto', 'ingreso', 'presupuesto', 'meta', 'calendario'] as const).map(v => (
+        {(['inicio', 'gasto', 'ingreso', 'presupuesto', 'meta', 'calendario', 'estadistica'] as const).map(v => (
           <button
             key={v}
             onClick={() => setVista(v)}
@@ -48,6 +49,7 @@ export default function App() {
               presupuesto: 'Presupuestos',
               meta: 'Metas',
               calendario: 'Calendario',
+              estadistica: 'Estadísticas',
             }[v]}
           </button>
         ))}
@@ -60,7 +62,9 @@ export default function App() {
             ? <Metas />
             : vista === 'calendario'
               ? <Calendario />
-              : <Movimientos key={vista} tipo={vista} />}
+              : vista === 'estadistica'
+                ? <Estadisticas />
+                : <Movimientos key={vista} tipo={vista} />}
     </main>
   )
 }
