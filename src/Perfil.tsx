@@ -149,17 +149,17 @@ export default function Perfil() {
         previa?.campo === c ? previa.url : urls[c]
 
     return (
-        <section className="max-w-2xl space-y-4">
+        <section className="grid items-start gap-4 xl:grid-cols-2">
 
             {/* Vista previa del perfil */}
             <div
-                className="overflow-hidden rounded-2xl bg-slate-800 bg-cover"
+                className="overflow-hidden rounded-2xl bg-slate-800 bg-cover xl:col-span-2"
                 style={ver('fondo') ? {
                     backgroundImage: `linear-gradient(var(--velo), var(--velo)), url("${ver('fondo')}")`,
                     backgroundPosition: `50% ${p.fondo_y}%`,
                 } : undefined}
             >
-                <div className="relative h-56 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]">
+                <div className="relative h-56 xl:h-80 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]">
                     {ver('banner') && !fallo ? (
                         <video
                             key={ver('banner')}
