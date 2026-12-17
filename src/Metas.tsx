@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
+import Anillo from './Anillo'
 
 type Aporte = { id: string; importe: number; fecha: string }
 type Meta = {
@@ -101,65 +102,89 @@ export default function Metas() {
         cargar()
     }
 
+    const ahorro = (m: Meta) =>
+        m.aportaciones.reduce((s, a) => s + Math.round(Number(a.importe) * 100), 0) / 100
+    const objetivoTotal = metas.reduce((s, m) => s + Number(m.objetivo), 0)
+    const ahorroTotal = metas.reduce((s, m) => s + ahorro(m), 0)
+
+    function plan(m: Meta) {
+        const falta = Number(m.objetivo) - ahorro(m)
+        if (falta <= 0) return '¡Lograda!'
+        const dias = m.fecha_estimada
+            ? Math.ceil((Date.parse(m.fecha_estimada) - Date.now()) / 86400000) : 0
+        return dias > 0 ? `Ahorra Bs ${(falta / dias).toFixed(2)} por día`
+            : `Faltan Bs ${falta.toFixed(2)}`
+    }
+
     return (
-        <section className="max-w-xl space-y-4">
-            <form key={editando?.id ?? 'nueva'} onSubmit={guardar}
-                className="space-y-2 rounded-2xl bg-slate-800 p-4">
-                <h2 className="text-xl font-bold">{editando ? 'Editar meta' : 'Nueva meta'}</h2>
-                <input name="nombre" required defaultValue={editando?.nombre}
-                    aria-label="Nombre" placeholder="¿Qué quieres comprar?" className={campo} />
-                <input name="objetivo" type="number" min="0.01" step="0.01" required
-                    defaultValue={editando?.objetivo} aria-label="Importe objetivo"
-                    placeholder="Cuánto cuesta (Bs)" className={campo} />
-                <label className="block">Fecha estimada
-                    <input name="fecha" type="date" defaultValue={editando?.fecha_estimada ?? ''} className={campo} />
-                </label>
-                <label className="block">Imagen (opcional)
-                    <input name="imagen" type="file" accept="image/jpeg,image/png,image/webp" className={campo} />
-                </label>
-                <button disabled={guardando} className={boton}>
-                    {guardando ? 'Guardando…' : 'Guardar meta'}
-                </button>
-                {editando && <button type="button" onClick={() => setEditando(null)} className="px-4">Cancelar</button>}
-            </form>
+        <div className="grid items-start gap-4 xl:grid-cols-[28rem_minmax(0,1fr)]">
+            <section className="min-w-0 space-y-4">
+                <form key={editando?.id ?? 'nueva'} onSubmit={guardar}
+                    className="space-y-2 rounded-2xl bg-slate-800 p-4">
+                    <h2 className="text-xl font-bold">{editando ? 'Editar meta' : 'Nueva meta'}</h2>
+                    <input name="nombre" required defaultValue={editando?.nombre}
+                        aria-label="Nombre" placeholder="¿Qué quieres comprar?" className={campo} />
+                    <input name="objetivo" type="number" min="0.01" step="0.01" required
+                        defaultValue={editando?.objetivo} aria-label="Importe objetivo"
+                        placeholder="Cuánto cuesta (Bs)" className={campo} />
+                    <label className="block">Fecha estimada
+                        <input name="fecha" type="date" defaultValue={editando?.fecha_estimada ?? ''} className={campo} />
+                    </label>
+                    <label className="block">Imagen (opcional)
+                        <input name="imagen" type="file" accept="image/jpeg,image/png,image/webp" className={campo} />
+                    </label>
+                    <button disabled={guardando} className={boton}>
+                        {guardando ? 'Guardando…' : 'Guardar meta'}
+                    </button>
+                    {editando && <button type="button" onClick={() => setEditando(null)} className="px-4">Cancelar</button>}
+                </form>
 
-            {mensaje && <p role="status">{mensaje}</p>}
+                {mensaje && <p role="status">{mensaje}</p>}
 
-            {metas.map(m => {
-                const ahorrado = m.aportaciones.reduce((s, a) => s + Math.round(Number(a.importe) * 100), 0) / 100
-                const pct = Math.min(100, (ahorrado / Number(m.objetivo)) * 100)
-                return (
-                    <article key={m.id} className="space-y-2 overflow-hidden rounded-2xl bg-slate-800 p-4">
-                        {m.imagen && urls[m.imagen] &&
-                            <img src={urls[m.imagen]} alt={m.nombre} className="h-44 w-full rounded-xl object-cover" />}
-                        <h3 className="text-lg font-bold">{m.nombre}</h3>
-                        <p>Bs {ahorrado.toFixed(2)} de Bs {Number(m.objetivo).toFixed(2)} ({Math.floor(pct)} %)</p>
-                        <div className="h-3 overflow-hidden rounded bg-slate-700">
-                            <div className="h-full bg-[#8294BA]" style={{ width: `${pct}%` }} />
-                        </div>
-                        <p className="text-slate-300">{estimar(m, ahorrado)}
-                            {m.fecha_estimada && ` Fecha prevista: ${m.fecha_estimada}.`}</p>
-                        <form onSubmit={e => aportar(e, m.id)} className="flex gap-2">
-                            <input name="importe" type="number" min="0.01" step="0.01" required
-                                aria-label="Aporte en Bs" placeholder="Aporte (Bs)" className={campo} />
-                            <button className={boton}>Aportar</button>
-                        </form>
-                        <details>
-                            <summary>Historial de aportes</summary>
-                            {m.aportaciones.map(a => (
-                                <p key={a.id} className="flex justify-between">
-                                    {a.fecha}: Bs {Number(a.importe).toFixed(2)}
-                                    <button onClick={() => quitarAporte(a.id)} className="text-rose-400">Quitar</button>
-                                </p>
-                            ))}
-                        </details>
-                        <div className="flex gap-4">
-                            <button onClick={() => { setEditando(m); window.scrollTo(0, 0) }} className="text-sky-400">Editar</button>
-                            <button onClick={() => eliminar(m)} className="text-rose-400">Eliminar</button>
-                        </div>
-                    </article>
-                )
-            })}
-        </section>
+                {metas.map(m => {
+                    const ahorrado = ahorro(m)
+                    const pct = Math.min(100, (ahorrado / Number(m.objetivo)) * 100)
+                    return (
+                        <article key={m.id} className="space-y-2 overflow-hidden rounded-2xl bg-slate-800 p-4">
+                            {m.imagen && urls[m.imagen] &&
+                                <img src={urls[m.imagen]} alt={m.nombre} className="h-44 w-full rounded-xl object-cover" />}
+                            <h3 className="text-lg font-bold">{m.nombre}</h3>
+                            <p>Bs {ahorrado.toFixed(2)} de Bs {Number(m.objetivo).toFixed(2)} ({Math.floor(pct)} %)</p>
+                            <div className="h-3 overflow-hidden rounded bg-slate-700">
+                                <div className="h-full bg-[#8294BA]" style={{ width: `${pct}%` }} />
+                            </div>
+                            <p className="text-slate-300">{estimar(m, ahorrado)}
+                                {m.fecha_estimada && ` Fecha prevista: ${m.fecha_estimada}.`}</p>
+                            <form onSubmit={e => aportar(e, m.id)} className="flex gap-2">
+                                <input name="importe" type="number" min="0.01" step="0.01" required
+                                    aria-label="Aporte en Bs" placeholder="Aporte (Bs)" className={campo} />
+                                <button className={boton}>Aportar</button>
+                            </form>
+                            <details>
+                                <summary>Historial de aportes</summary>
+                                {m.aportaciones.map(a => (
+                                    <p key={a.id} className="flex justify-between">
+                                        {a.fecha}: Bs {Number(a.importe).toFixed(2)}
+                                        <button onClick={() => quitarAporte(a.id)} className="text-rose-400">Quitar</button>
+                                    </p>
+                                ))}
+                            </details>
+                            <div className="flex gap-4">
+                                <button onClick={() => { setEditando(m); window.scrollTo(0, 0) }} className="text-sky-400">Editar</button>
+                                <button onClick={() => eliminar(m)} className="text-rose-400">Eliminar</button>
+                            </div>
+                        </article>
+                    )
+                })}
+            </section>
+            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                <Anillo titulo="Todas tus metas" pct={objetivoTotal ? (ahorroTotal / objetivoTotal) * 100 : 0}
+                    detalle={`Bs ${ahorroTotal.toFixed(2)} de Bs ${objetivoTotal.toFixed(2)}`} />
+                {metas.map(m => (
+                    <Anillo key={m.id} titulo={m.nombre} detalle={plan(m)}
+                        pct={(ahorro(m) / Number(m.objetivo)) * 100} />
+                ))}
+            </div>
+        </div>
     )
 }
