@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
+import Panel, { agrupar, total as sumar } from './Panel'
 
 type Pago = { id: string; importe: number; fecha: string }
 type Prestamo = {
@@ -72,79 +73,87 @@ export default function Prestamos() {
     const total = visibles.reduce((s, p) => s + centavos(pendiente(p)), 0) / 100
 
     return (
-        <section className="max-w-xl space-y-4">
-            <div className="flex gap-2">
-                {([['preste', 'Presté'], ['me_prestaron', 'Me prestaron']] as const).map(([t, n]) => (
-                    <button key={t} onClick={() => { setTipo(t); setEditando(null); setMensaje('') }}
-                        className={`rounded-full px-4 py-2 ${tipo === t ? 'bg-slate-600' : 'bg-slate-800'}`}>{n}</button>
-                ))}
-            </div>
-            <p className="text-lg font-bold">
-                {tipo === 'preste' ? 'Te deben' : 'Debes'}: Bs {total.toFixed(2)}
-            </p>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+            <section className="min-w-0 space-y-4">
+                <div className="flex gap-2">
+                    {([['preste', 'Presté'], ['me_prestaron', 'Me prestaron']] as const).map(([t, n]) => (
+                        <button key={t} onClick={() => { setTipo(t); setEditando(null); setMensaje('') }}
+                            className={`rounded-full px-4 py-2 ${tipo === t ? 'bg-slate-600' : 'bg-slate-800'}`}>{n}</button>
+                    ))}
+                </div>
+                <p className="text-lg font-bold">
+                    {tipo === 'preste' ? 'Te deben' : 'Debes'}: Bs {total.toFixed(2)}
+                </p>
 
-            <form key={editando?.id ?? tipo} onSubmit={guardar} className="space-y-2 rounded-2xl bg-slate-800 p-4">
-                <h2 className="font-bold">{editando ? 'Editar préstamo' : 'Nuevo préstamo'}</h2>
-                <input name="persona" required defaultValue={editando?.persona} className={campo} aria-label="Nombre"
-                    placeholder={tipo === 'preste' ? '¿A quién le prestaste?' : '¿Quién te prestó?'} />
-                <input name="importe" type="number" min="0.01" step="0.01" required
-                    defaultValue={editando?.importe} className={campo} aria-label="Monto" placeholder="Monto (Bs)" />
-                <label className="block">Fecha
-                    <input name="fecha" type="date" required max={hoy}
-                        defaultValue={editando?.fecha ?? hoy} className={campo} />
-                </label>
-                <label className="block">Fecha límite (opcional)
-                    <input name="vence" type="date" defaultValue={editando?.vence ?? ''} className={campo} />
-                </label>
-                <input name="nota" defaultValue={editando?.nota ?? ''} className={campo}
-                    aria-label="Nota" placeholder="Nota (opcional)" />
-                <label className="flex gap-2">
-                    <input name="afecta" type="checkbox" defaultChecked={editando?.afecta_saldo ?? true} />
-                    Cambiar mi saldo (desmárcalo si es un préstamo antiguo)
-                </label>
-                <button className="rounded-xl bg-emerald-600 px-4 py-2">
-                    {editando ? 'Guardar cambios' : 'Guardar préstamo'}
-                </button>
-                {editando && <button type="button" onClick={() => setEditando(null)} className="px-4">Cancelar</button>}
-            </form>
-            {mensaje && <p role="status">{mensaje}</p>}
+                <form key={editando?.id ?? tipo} onSubmit={guardar} className="space-y-2 rounded-2xl bg-slate-800 p-4">
+                    <h2 className="font-bold">{editando ? 'Editar préstamo' : 'Nuevo préstamo'}</h2>
+                    <input name="persona" required defaultValue={editando?.persona} className={campo} aria-label="Nombre"
+                        placeholder={tipo === 'preste' ? '¿A quién le prestaste?' : '¿Quién te prestó?'} />
+                    <input name="importe" type="number" min="0.01" step="0.01" required
+                        defaultValue={editando?.importe} className={campo} aria-label="Monto" placeholder="Monto (Bs)" />
+                    <label className="block">Fecha
+                        <input name="fecha" type="date" required max={hoy}
+                            defaultValue={editando?.fecha ?? hoy} className={campo} />
+                    </label>
+                    <label className="block">Fecha límite (opcional)
+                        <input name="vence" type="date" defaultValue={editando?.vence ?? ''} className={campo} />
+                    </label>
+                    <input name="nota" defaultValue={editando?.nota ?? ''} className={campo}
+                        aria-label="Nota" placeholder="Nota (opcional)" />
+                    <label className="flex gap-2">
+                        <input name="afecta" type="checkbox" defaultChecked={editando?.afecta_saldo ?? true} />
+                        Cambiar mi saldo (desmárcalo si es un préstamo antiguo)
+                    </label>
+                    <button className="rounded-xl bg-emerald-600 px-4 py-2">
+                        {editando ? 'Guardar cambios' : 'Guardar préstamo'}
+                    </button>
+                    {editando && <button type="button" onClick={() => setEditando(null)} className="px-4">Cancelar</button>}
+                </form>
+                {mensaje && <p role="status">{mensaje}</p>}
 
-            {visibles.map(p => {
-                const falta = pendiente(p)
-                return (
-                    <article key={p.id} className="space-y-2 rounded-2xl bg-slate-800 p-4">
-                        <h3 className="text-lg font-bold">{p.persona}</h3>
-                        <p>Monto: Bs {Number(p.importe).toFixed(2)} · {p.fecha}</p>
-                        <p className="font-semibold">
-                            {falta <= 0 ? 'Pagado ✓' : `Pendiente: Bs ${falta.toFixed(2)}`}
-                        </p>
-                        {p.vence && falta > 0 && (
-                            <p className={p.vence < hoy ? 'text-rose-400' : 'text-slate-400'}>
-                                {p.vence < hoy ? 'Venció el' : 'Vence el'} {p.vence}
+                {visibles.map(p => {
+                    const falta = pendiente(p)
+                    return (
+                        <article key={p.id} className="space-y-2 rounded-2xl bg-slate-800 p-4">
+                            <h3 className="text-lg font-bold">{p.persona}</h3>
+                            <p>Monto: Bs {Number(p.importe).toFixed(2)} · {p.fecha}</p>
+                            <p className="font-semibold">
+                                {falta <= 0 ? 'Pagado ✓' : `Pendiente: Bs ${falta.toFixed(2)}`}
                             </p>
-                        )}
-                        {p.nota && <p className="text-slate-400">{p.nota}</p>}
-                        {falta > 0 && (
-                            <form onSubmit={e => pagar(e, p.id)} className="flex gap-2">
-                                <input name="pago" type="number" min="0.01" max={falta} step="0.01" required
-                                    className={campo} aria-label="Pago" placeholder="Pago (Bs)" />
-                                <button className="rounded-xl bg-emerald-600 px-4">Registrar</button>
-                            </form>
-                        )}
-                        {p.pagos_prestamo.map(g => (
-                            <p key={g.id} className="flex justify-between text-sm">
-                                Pago {g.fecha}: Bs {Number(g.importe).toFixed(2)}
-                                <button onClick={() => borrar('pagos_prestamo', g.id)} className="text-rose-400">Quitar</button>
-                            </p>
-                        ))}
-                        <div className="flex gap-4">
-                            <button onClick={() => { setEditando(p); setMensaje(''); window.scrollTo(0, 0) }}
-                                className="text-sky-400">Editar</button>
-                            <button onClick={() => borrar('prestamos', p.id)} className="text-rose-400">Eliminar</button>
-                        </div>
-                    </article>
-                )
-            })}
-        </section>
+                            {p.vence && falta > 0 && (
+                                <p className={p.vence < hoy ? 'text-rose-400' : 'text-slate-400'}>
+                                    {p.vence < hoy ? 'Venció el' : 'Vence el'} {p.vence}
+                                </p>
+                            )}
+                            {p.nota && <p className="text-slate-400">{p.nota}</p>}
+                            {falta > 0 && (
+                                <form onSubmit={e => pagar(e, p.id)} className="flex gap-2">
+                                    <input name="pago" type="number" min="0.01" max={falta} step="0.01" required
+                                        className={campo} aria-label="Pago" placeholder="Pago (Bs)" />
+                                    <button className="rounded-xl bg-emerald-600 px-4">Registrar</button>
+                                </form>
+                            )}
+                            {p.pagos_prestamo.map(g => (
+                                <p key={g.id} className="flex justify-between text-sm">
+                                    Pago {g.fecha}: Bs {Number(g.importe).toFixed(2)}
+                                    <button onClick={() => borrar('pagos_prestamo', g.id)} className="text-rose-400">Quitar</button>
+                                </p>
+                            ))}
+                            <div className="flex gap-4">
+                                <button onClick={() => { setEditando(p); setMensaje(''); window.scrollTo(0, 0) }}
+                                    className="text-sky-400">Editar</button>
+                                <button onClick={() => borrar('prestamos', p.id)} className="text-rose-400">Eliminar</button>
+                            </div>
+                        </article>
+                    )
+                })}
+            </section>
+            <Panel titulo={tipo === 'preste' ? 'Quién te debe' : 'A quién debes'}
+                porciones={agrupar(visibles, p => p.persona, pendiente)}
+                datos={[
+                    ['Te deben', sumar(lista.filter(p => p.tipo === 'preste'), pendiente)],
+                    ['Debes', sumar(lista.filter(p => p.tipo === 'me_prestaron'), pendiente)],
+                ]} />
+        </div>
     )
 }
