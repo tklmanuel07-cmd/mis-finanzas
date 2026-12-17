@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { supabase } from './supabase'
 import RecorteFoto from './RecorteFoto'
 import { ponerTema } from './tema'
+import Respaldo from './Respaldo'
 
 type Campo = 'foto' | 'fondo' | 'banner'
 
