@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { supabase } from './supabase'
 import RecorteFoto from './RecorteFoto'
@@ -33,8 +32,6 @@ export default function Perfil() {
     const [avisosActivos, setAvisosActivos] = useState(
         localStorage.getItem('avisos') !== 'no'
     )
-
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     async function cargar() {
         const { data: u } = await supabase.auth.getUser()
@@ -155,39 +152,44 @@ export default function Perfil() {
         <section className="max-w-2xl space-y-4">
 
             {/* Vista previa del perfil */}
-            <div className="overflow-hidden rounded-2xl bg-slate-800">
-                <div className="relative h-48 bg-[#A8B4D8]">
+            <div
+                className="overflow-hidden rounded-2xl bg-slate-800 bg-cover"
+                style={ver('fondo') ? {
+                    backgroundImage: `linear-gradient(var(--velo), var(--velo)), url("${ver('fondo')}")`,
+                    backgroundPosition: `50% ${p.fondo_y}%`,
+                } : undefined}
+            >
+                <div className="relative h-56 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]">
                     {ver('banner') && !fallo ? (
                         <video
                             key={ver('banner')}
                             src={ver('banner')}
                             poster={ver('fondo')}
-                            autoPlay={!quieto}
-                            controls={quieto}
+                            autoPlay
                             muted
                             loop
                             playsInline
+                            disablePictureInPicture
+                            disableRemotePlayback
+                            tabIndex={-1}
+                            aria-hidden="true"
                             onError={() => setFallo(true)}
-                            className="h-full w-full object-cover"
+                            className="pointer-events-none h-full w-full object-cover"
                             style={{ objectPosition: `50% ${p.banner_y}%` }}
                         />
-                    ) : ver('fondo') && (
+                    ) : ver('fondo') ? (
                         <img
                             src={ver('fondo')}
                             alt=""
                             className="h-full w-full object-cover"
                         />
+                    ) : (
+                        <div className="h-full bg-slate-600" />
                     )}
                 </div>
 
-                <div
-                    className="bg-cover p-4"
-                    style={ver('fondo') ? {
-                        backgroundImage: `linear-gradient(var(--velo), var(--velo)), url("${ver('fondo')}")`,
-                        backgroundPosition: `50% ${p.fondo_y}%`,
-                    } : undefined}
-                >
-                    <div className="relative -mt-16 h-24 w-24 overflow-hidden rounded-full border-4 border-[#FFFFFF] bg-[#DCE1F0]">
+                <div className="p-4">
+                    <div className="relative -mt-16 h-24 w-24 overflow-hidden rounded-full border-4 border-slate-800 bg-slate-700">
                         {urls.foto && (
                             <img
                                 src={urls.foto}
