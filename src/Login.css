@@ -1,0 +1,168 @@
+@import "@fontsource/yomogi";
+
+.lg {
+    position: relative;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: 58% 42%;
+    color: #fff;
+    background: #1b2128 url("/assets/anime/login.webp") right center / cover no-repeat;
+}
+
+.lg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(20 26 32 / .52);
+}
+
+.lg>* {
+    position: relative;
+}
+
+.lg-frase {
+    align-self: center;
+    padding: 0 5vw;
+    font-family: "Yomogi", cursive;
+    font-size: clamp(1.5rem, 2.7vw, 3rem);
+    line-height: 1.9;
+    text-shadow: 2px 3px 6px rgb(0 0 0 / .6);
+    animation: lg-entrar 1s ease-out;
+}
+
+.lg-frase span {
+    display: block;
+    white-space: nowrap;
+}
+
+.lg-frase span+span {
+    padding-left: 2.6em;
+}
+
+.lg-frase b {
+    font-size: 2.1em;
+    font-weight: 400;
+    color: #fff;
+    text-shadow: 0 0 6px #ff4d5e, 0 0 16px #ff4d5e;
+}
+
+.lg-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.8rem;
+    padding: 2rem clamp(1.5rem, 5vw, 5rem);
+    background: rgb(22 28 35 / .48);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: lg-entrar .8s ease-out;
+}
+
+.lg h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-transform: none;
+    color: #fff;
+    font-size: 2rem !important;
+    font-weight: 400 !important;
+}
+
+.lg-campo {
+    position: relative;
+    display: block;
+}
+
+.lg .lg-campo input {
+    width: 100%;
+    padding: .9rem 2.5rem .9rem 0 !important;
+    color: #fff;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid rgb(255 255 255 / .45) !important;
+    outline: 0;
+    transition: border-color .3s;
+}
+
+.lg .lg-campo input:focus {
+    border-bottom-color: #fff !important;
+}
+
+.lg input::placeholder {
+    color: rgb(255 255 255 / .55);
+}
+
+.lg input:-webkit-autofill {
+    -webkit-text-fill-color: #fff;
+    transition: background-color 9999s;
+}
+
+.lg-icono {
+    position: absolute;
+    right: 0;
+    top: .9rem;
+    color: rgb(255 255 255 / .75);
+}
+
+.lg-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.lg-boton {
+    padding: .65rem 1.6rem;
+    border: 1px solid rgb(255 255 255 / .6);
+    border-radius: 99px;
+    background: transparent;
+    color: #fff;
+}
+
+.lg-boton:hover:not(:disabled) {
+    background: #fff;
+    color: #1b2128;
+}
+
+.lg-enlace {
+    background: none;
+    border: 0;
+    color: rgb(255 255 255 / .8);
+    text-decoration: underline;
+}
+
+@keyframes lg-entrar {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+}
+
+@media (max-width: 760px) {
+    .lg {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        background-position: 80% top;
+    }
+
+    .lg-frase {
+        align-self: end;
+        padding: 1rem 1.5rem;
+        font-size: 1.3rem;
+        line-height: 1.5;
+    }
+
+    .lg-frase span {
+        white-space: normal;
+    }
+
+    .lg-frase span+span {
+        padding-left: 1em;
+    }
+
+    .lg-panel {
+        gap: 1.2rem;
+    }
+}

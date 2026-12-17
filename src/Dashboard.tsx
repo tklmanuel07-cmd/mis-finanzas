@@ -1,123 +1,136 @@
-
 import { useEffect, useState } from 'react'
-import { Wallet, ArrowDownCircle, ArrowUpCircle, Scale, PiggyBank } from 'lucide-react'
 import { supabase } from './supabase'
-import { imagenes } from './imagenes'
+import Graficos from './Graficos'
 import PresupuestoRestante from './PresupuestoRestante'
 import IconoCategoria from './IconoCategoria'
+import './Dashboard.css'
 
-type Resumen = {
-    saldo: number
-    ingresos_mes: number
-    gastos_mes: number
-    ingresos_ant: number
-    gastos_ant: number
-}
-
+type Resumen = { saldo: number; ingresos_mes: number; gastos_mes: number }
 type Mov = {
-    id: string
-    tipo: 'ingreso' | 'gasto'
-    importe: number
-    fecha: string
-    descripcion: string | null
+    id: string; tipo: 'ingreso' | 'gasto'; importe: number; fecha: string
     categorias: { nombre: string } | null
 }
-
+type Dia = { fecha: string; tipo: string; total: number }
+type Meta = { id: string; nombre: string; objetivo: number; aportaciones: { importe: number }[] }
 const bs = (v: number) => `Bs ${Number(v).toFixed(2)}`
-
-function cambio(actual: number, anterior: number) {
-    if (!Number(anterior)) return 'Sin datos del mes anterior'
-    const p = ((actual - anterior) / anterior) * 100
-    return `${p >= 0 ? '+' : ''}${p.toFixed(0)} % vs. mes anterior`
-}
 
 export default function Dashboard() {
     const [r, setR] = useState<Resumen | null>(null)
     const [movs, setMovs] = useState<Mov[]>([])
+    const [dias, setDias] = useState<Dia[]>([])
+    const [metas, setMetas] = useState<Meta[]>([])
     const [error, setError] = useState(false)
+    const [nombre, setNombre] = useState('')
+    const [enMetas, setEnMetas] = useState<number | null>(null)
 
     useEffect(() => {
-        supabase.rpc('resumen').single().then(({ data, error }) => {
-            if (error) setError(true)
-            else setR(data as Resumen)
+        supabase.from('perfiles').select('nombre').maybeSingle()
+            .then(({ data }) => setNombre(data?.nombre ?? ''))
+        supabase.from('aportaciones').select('importe').then(({ data }) => {
+            if (data) setEnMetas(data.reduce((s, a) => s + Math.round(Number(a.importe) * 100), 0) / 100)
         })
-        supabase.from('movimientos')
-            .select('id, tipo, importe, fecha, descripcion, categorias(nombre)')
-            .order('fecha', { ascending: false }).order('creado_en', { ascending: false })
-            .limit(5)
-            .then(({ data, error }) => {
-                if (error) setError(true)
-                else setMovs(data as unknown as Mov[])
-            })
+    }, [])
+
+    useEffect(() => {
+        Promise.all([
+            supabase.rpc('resumen').single(),
+            supabase.from('movimientos').select('id, tipo, importe, fecha, categorias(nombre)')
+                .order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(5),
+            supabase.rpc('totales_diarios'),
+            supabase.from('metas').select('id, nombre, objetivo, aportaciones(importe)').limit(4),
+        ]).then(([a, b, c, d]) => {
+            if (a.error || b.error || c.error || d.error) return setError(true)
+            setR(a.data as Resumen)
+            setMovs(b.data as unknown as Mov[])
+            setDias(c.data as Dia[])
+            setMetas(d.data)
+        })
     }, [])
 
     if (error) return <p role="alert">No se pudo cargar el resumen.</p>
     if (!r) return <p>Cargando…</p>
 
+    // Mini barras: últimos 14 días
+    const serie = (tipo: string) => Array.from({ length: 14 }, (_, i) => {
+        const f = new Date(Date.now() - (13 - i) * 86400000)
+            .toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' })
+        return dias.filter(d => d.fecha === f && d.tipo === tipo)
+            .reduce((s, d) => s + Number(d.total), 0)
+    })
+    const barras = (v: number[]) => (
+        <div className="db-barras" aria-hidden="true">
+            {v.map((x, i) => <i key={i} style={{ height: `${8 + (x / Math.max(1, ...v)) * 92}%` }} />)}
+        </div>
+    )
     const balance = Number(r.ingresos_mes) - Number(r.gastos_mes)
-    const ahorro = Number(r.ingresos_mes)
-        ? `${Math.round((balance / Number(r.ingresos_mes)) * 100)} %` : 'Sin ingresos'
-
-    const tarjetas = [
-        {
-            titulo: 'Ingresos del mes', valor: bs(r.ingresos_mes), Icono: ArrowDownCircle,
-            nota: cambio(r.ingresos_mes, r.ingresos_ant)
-        },
-        {
-            titulo: 'Gastos del mes', valor: bs(r.gastos_mes), Icono: ArrowUpCircle,
-            nota: cambio(r.gastos_mes, r.gastos_ant)
-        },
-        { titulo: 'Balance mensual', valor: bs(balance), Icono: Scale, nota: 'Ingresos menos gastos' },
-        { titulo: 'Porcentaje de ahorro', valor: ahorro, Icono: PiggyBank, nota: 'De tus ingresos del mes' },
-    ]
+    const ahorro = Number(r.ingresos_mes) ? Math.round((balance / r.ingresos_mes) * 100) : 0
 
     return (
-        <section className="grid gap-4 xl:grid-cols-[1fr_300px]">
-            <div className="min-w-0 space-y-4">
-                <article className="relative mt-10 min-h-44 rounded-2xl bg-slate-800 p-6">
-                    <div className="relative z-10 max-w-[60%] space-y-1">
-                        <p className="flex items-center gap-2 text-slate-300"><Wallet size={18} />Saldo disponible</p>
-                        <p className="text-3xl font-bold break-words">{bs(r.saldo)}</p>
-                        <p className="text-slate-300">¡Bienvenido a Mis Finanzas!</p>
-                    </div>
-                    <img src={imagenes.dashboard} alt=""
-                        onError={e => (e.currentTarget.style.display = 'none')}
-                        className="pointer-events-none absolute bottom-0 right-2 h-[125%] max-w-[40%] object-contain object-bottom" />
-                </article>
+        <section className="db">
+            <header className="db-banner">
+                <p>おかえりなさい</p>
+                <h2>{nombre || 'Aquí está tu resumen'}</h2>
+                <span>{new Date().toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+            </header>
 
-                <div className="grid grid-cols-2 gap-3">
-                    {tarjetas.map(({ titulo, valor, nota, Icono }) => (
-                        <article key={titulo} className="min-w-0 rounded-2xl bg-slate-800 p-4">
-                            <Icono className="mb-2 text-[#8294BA]" />
-                            <h2 className="text-sm text-slate-300">{titulo}</h2>
-                            <p className="text-lg font-bold break-words">{valor}</p>
-                            <p className="text-xs text-slate-400">{nota}</p>
-                        </article>
-                    ))}
-                </div>
+            <div className="db-kpis">
+                <article className="db-card db-oscura">
+                    <h3>Saldo disponible</h3>
+                    <strong>{bs(r.saldo)}</strong>
+                    <small>Balance del mes: {bs(balance)}</small>
+                </article>
+                <article className="db-card">
+                    <h3>Ingresos del mes <em className="cara feliz">(≧▽≦)</em></h3>
+                    <strong>{bs(r.ingresos_mes)}</strong>
+                    {barras(serie('ingreso'))}
+                </article>
+                <article className="db-card">
+                    <h3>Gastos del mes <em className="cara triste">(╥﹏╥)</em></h3>
+                    <strong>{bs(r.gastos_mes)}</strong>
+                    {barras(serie('gasto'))}
+                </article>
+                <article className="db-card">
+                    <h3>Ahorro del mes</h3>
+                    <strong>{ahorro} %</strong>
+                    <div className="db-progreso"><i style={{ width: `${Math.max(0, Math.min(ahorro, 100))}%` }} /></div>
+                </article>
+                <article className="db-card">
+                    <h3>Ahorrado en metas <em className="cara feliz">(✧ω✧)</em></h3>
+                    <strong>{enMetas === null ? '…' : bs(enMetas)}</strong>
+                    <small>Total apartado para tus metas</small>
+                </article>
             </div>
 
-            <div className="space-y-4 xl:mt-10">
-                <PresupuestoRestante />
+            <div className="db-graf"><Graficos /></div>
 
-                <aside className="rounded-2xl bg-slate-800 p-4">
-                    <h2 className="mb-2 font-bold">Actividad reciente</h2>
+            <div className="db-abajo">
+                <article className="db-card">
+                    <h3>Actividad reciente</h3>
                     {movs.length === 0 && <p>Aún no hay movimientos.</p>}
                     {movs.map(m => (
-                        <div key={m.id} className="mb-2 rounded-xl bg-slate-900 p-3">
-                            <p className="font-semibold">
-                                <IconoCategoria nombre={m.categorias?.nombre} />
-                                {m.descripcion || m.categorias?.nombre}
-                            </p>
-                            <p className="flex justify-between gap-2 text-sm">
-                                <span className="text-slate-400">{m.fecha}</span>
-                                <span className={m.tipo === 'gasto' ? 'text-rose-400' : 'text-emerald-400'}>
-                                    {m.tipo === 'gasto' ? '−' : '+'} {bs(m.importe)}
-                                </span>
-                            </p>
-                        </div>
+                        <p key={m.id} className="db-fila">
+                            <span><IconoCategoria nombre={m.categorias?.nombre} />{m.categorias?.nombre}
+                                <small> · {m.fecha}</small></span>
+                            <b className={m.tipo === 'gasto' ? 'text-rose-400' : 'db-ingreso'}>
+                                {m.tipo === 'gasto' ? '−' : '+'} {bs(m.importe)}
+                            </b>
+                        </p>
                     ))}
-                </aside>
+                </article>
+                <PresupuestoRestante />
+                <article className="db-card">
+                    <h3>Tus metas</h3>
+                    {metas.length === 0 && <p>Crea tu primera meta en Metas. (^ω^)</p>}
+                    {metas.map(m => {
+                        const pct = Math.min(100, m.aportaciones.reduce((s, a) => s + Number(a.importe), 0) / m.objetivo * 100)
+                        return (
+                            <div key={m.id}>
+                                <p className="db-fila"><span>{m.nombre}</span><b>{Math.floor(pct)} %</b></p>
+                                <div className="db-progreso"><i style={{ width: `${pct}%` }} /></div>
+                            </div>
+                        )
+                    })}
+                </article>
             </div>
         </section>
     )

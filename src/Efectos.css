@@ -1,0 +1,76 @@
+.petalos,
+.caritas {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.petalos {
+    z-index: 0;
+}
+
+.petalos i {
+    position: absolute;
+    top: -30px;
+    aspect-ratio: 1 / .75;
+    opacity: .8;
+    background: linear-gradient(135deg, #ffd6e0, #f48fab);
+    border-radius: 100% 0 100% 0;
+    animation: caer linear infinite;
+}
+
+@keyframes caer {
+    to {
+        transform: translate(120px, 110vh) rotate(540deg);
+    }
+}
+
+.caritas {
+    z-index: 50;
+}
+
+.caritas span {
+    position: absolute;
+    bottom: -40px;
+    white-space: nowrap;
+    font-size: 1.7rem;
+    padding: 4px 12px;
+    border-radius: 99px;
+    background: #fff;
+    box-shadow: 0 6px 20px #0002;
+    animation: flotar 1.8s ease-out both;
+}
+
+.caritas.ingreso span {
+    color: #b8456b;
+}
+
+.caritas.gasto span {
+    color: #2b2b33;
+}
+
+@keyframes flotar {
+    20% {
+        opacity: 1;
+    }
+
+    to {
+        transform: translateY(-65vh);
+        opacity: 0;
+    }
+}
+
+.caritas.ingreso span {
+    color: #0ea5e9;
+    border: 1px solid #7dd3fc;
+    box-shadow: 0 0 10px #7dd3fc, 0 0 22px #7dd3fc;
+    text-shadow: 0 0 8px #7dd3fc;
+}
+
+.caritas.gasto span {
+    color: #e3364a;
+    border: 1px solid #ff6673;
+    box-shadow: 0 0 10px #ff4d5e, 0 0 22px #ff4d5e;
+    text-shadow: 0 0 8px #ff4d5e;
+}

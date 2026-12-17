@@ -1,80 +1,57 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
-  House, ArrowDownCircle, ArrowUpCircle, Wallet, PiggyBank,
-  CalendarDays, ChartColumn, List, LogOut, Ellipsis, Tags, User, HandCoins,
+  House, ArrowDownCircle, ArrowUpCircle, Wallet, PiggyBank, CalendarDays, ChartColumn,
+  List, LogOut, Ellipsis, Tags, HandCoins, User,
 } from 'lucide-react'
-
+import '@fontsource/yomogi'
 import { supabase } from './supabase'
+import Barra from './Barra'
 import Login from './Login'
+import NuevaClave from './NuevaClave'
 import Dashboard from './Dashboard'
-import Graficos from './Graficos'
 import Movimientos from './Movimientos'
 import Presupuestos from './Presupuestos'
-import Metas from './Metas'
 import Prestamos from './Prestamos'
+import Metas from './Metas'
 import Calendario from './Calendario'
 import Estadisticas from './Estadisticas'
 import Historial from './Historial'
 import Categorias from './Categorias'
 import Perfil from './Perfil'
 import RegistroRapido from './RegistroRapido'
-import NuevaClave from './NuevaClave'
 import Avisos from './Avisos'
+import Efectos from './Efectos'
 
 const secciones = [
-  { id: 'inicio', nombre: 'Inicio', Icono: House },
-  { id: 'gasto', nombre: 'Gastos', Icono: ArrowUpCircle },
-  { id: 'ingreso', nombre: 'Ingresos', Icono: ArrowDownCircle },
-  { id: 'meta', nombre: 'Metas', Icono: PiggyBank },
-  { id: 'presupuesto', nombre: 'Presupuestos', Icono: Wallet },
-  { id: 'prestamo', nombre: 'Préstamos', Icono: HandCoins },
-  { id: 'calendario', nombre: 'Calendario', Icono: CalendarDays },
-  { id: 'estadistica', nombre: 'Estadísticas', Icono: ChartColumn },
-  { id: 'historial', nombre: 'Historial', Icono: List },
-  { id: 'categoria', nombre: 'Categorías', Icono: Tags },
-  { id: 'perfil', nombre: 'Perfil', Icono: User },
+  { id: 'inicio', nombre: 'Inicio', jp: '我が家', Icono: House },
+  { id: 'gasto', nombre: 'Gastos', jp: '支出', Icono: ArrowUpCircle },
+  { id: 'ingreso', nombre: 'Ingresos', jp: '収入', Icono: ArrowDownCircle },
+  { id: 'meta', nombre: 'Metas', jp: '目標', Icono: PiggyBank },
+  { id: 'presupuesto', nombre: 'Presupuestos', jp: '予算', Icono: Wallet },
+  { id: 'prestamo', nombre: 'Préstamos', jp: '貸借', Icono: HandCoins },
+  { id: 'calendario', nombre: 'Calendario', jp: '暦', Icono: CalendarDays },
+  { id: 'estadistica', nombre: 'Estadísticas', jp: '統計', Icono: ChartColumn },
+  { id: 'historial', nombre: 'Historial', jp: '履歴', Icono: List },
+  { id: 'categoria', nombre: 'Categorías', jp: '分類', Icono: Tags },
+  { id: 'perfil', nombre: 'Perfil', jp: '自分', Icono: User },
 ] as const
 
 type Vista = (typeof secciones)[number]['id']
 
 function Contenido({ vista }: { vista: Vista }) {
   switch (vista) {
-    case 'inicio':
-      return (
-        <div className="space-y-4">
-          <Dashboard />
-          <Graficos />
-        </div>
-      )
-
+    case 'inicio': return <Dashboard />
     case 'gasto':
-    case 'ingreso':
-      return <Movimientos key={vista} tipo={vista} />
-
-    case 'meta':
-      return <Metas />
-
-    case 'presupuesto':
-      return <Presupuestos />
-
-    case 'prestamo':
-      return <Prestamos />
-
-    case 'calendario':
-      return <Calendario />
-
-    case 'estadistica':
-      return <Estadisticas />
-
-    case 'historial':
-      return <Historial />
-
-    case 'categoria':
-      return <Categorias />
-
-    case 'perfil':
-      return <Perfil />
+    case 'ingreso': return <Movimientos key={vista} tipo={vista} />
+    case 'meta': return <Metas />
+    case 'presupuesto': return <Presupuestos />
+    case 'prestamo': return <Prestamos />
+    case 'calendario': return <Calendario />
+    case 'estadistica': return <Estadisticas />
+    case 'historial': return <Historial />
+    case 'categoria': return <Categorias />
+    case 'perfil': return <Perfil />
   }
 }
 
@@ -84,23 +61,28 @@ export default function App() {
   const [vista, setVista] = useState<Vista>('inicio')
   const [mas, setMas] = useState(false)
   const [version, setVersion] = useState(0)
+  const [foto, setFoto] = useState('')
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => {
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s)
       setListo(true)
     })
-
     return () => data.subscription.unsubscribe()
   }, [])
 
+  useEffect(() => {
+    if (!session) return
+    supabase.from('perfiles').select('foto').maybeSingle().then(async ({ data }) => {
+      if (!data?.foto) return setFoto('')
+      const r = await supabase.storage.from('perfil').createSignedUrl(data.foto, 3600)
+      setFoto(r.data?.signedUrl ?? '')
+    })
+  }, [session, vista])
+
   if (!listo) return <p className="p-6">Cargando…</p>
-
   if (!session) return <Login />
-
-  if (new URLSearchParams(window.location.search).has('recuperar')) {
-    return <NuevaClave />
-  }
+  if (new URLSearchParams(window.location.search).has('recuperar')) return <NuevaClave />
 
   function ir(v: Vista) {
     setVista(v)
@@ -108,114 +90,63 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  const activo = 'bg-[#8294BA]/30 text-[#252D43] dark:text-[#EEF1FA]'
-  const inactivo = 'text-[#5F6880] dark:text-[#AEB6CC]'
+  const boton = ({ id, nombre, Icono }: (typeof secciones)[number], texto: boolean) => (
+    <button key={id} className="br-item" data-activo={vista === id}
+      onClick={() => ir(id)} title={nombre} aria-label={nombre}>
+      <Icono size={21} />{texto && nombre}
+    </button>
+  )
+  const yo = (
+    <button className="br-yo" onClick={() => ir('perfil')} aria-label="Perfil"
+      aria-current={vista === 'perfil' ? 'page' : undefined}>
+      {foto ? <img src={foto} alt="" /> : <User size={20} />}
+    </button>
+  )
+  const nuevo = <RegistroRapido onGuardado={() => setVersion(v => v + 1)} />
+  const actual = secciones.find(s => s.id === vista)!
+  const enMenu = secciones.slice(4, 10)
 
   return (
     <div className="min-h-screen">
+      <Efectos />
+      <Barra vertical vista={vista}>
+        {secciones.slice(0, 5).map(s => boton(s, false))}
+        {nuevo}
+        {secciones.slice(5, 10).map(s => boton(s, false))}
+        <button className="br-item" onClick={() => supabase.auth.signOut()}
+          aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={20} /></button>
+        {yo}
+      </Barra>
 
-      {/* Computadora: barra lateral */}
-      <aside className="fixed left-4 top-4 bottom-4 hidden w-16 flex-col items-center gap-2 overflow-y-auto rounded-full border border-[#E1E6F0] bg-[#DCE1F0] py-4 md:flex dark:border-[#343D5C] dark:bg-[#222941]">
-
-        {secciones.map(({ id, nombre, Icono }) => (
-          <button
-            key={id}
-            onClick={() => ir(id)}
-            title={nombre}
-            aria-label={nombre}
-            aria-current={vista === id ? 'page' : undefined}
-            className={`shrink-0 rounded-full p-3 transition-colors ${vista === id ? activo : inactivo
-              }`}
-          >
-            <Icono size={22} />
-          </button>
-        ))}
-
-        <button
-          onClick={() => supabase.auth.signOut()}
-          title="Cerrar sesión"
-          aria-label="Cerrar sesión"
-          className={`mt-auto shrink-0 rounded-full p-3 ${inactivo}`}
-        >
-          <LogOut size={22} />
-        </button>
-      </aside>
-
-      {/* Contenido principal */}
-      <main className="space-y-4 p-4 pb-28 md:pb-6 md:pl-28">
-
-        <h1 className="text-lg font-bold">
-          Mis Finanzas / {secciones.find(s => s.id === vista)?.nombre}
-        </h1>
-
-        {/* Avisos de presupuestos */}
+      <main className="relative z-10 space-y-4 p-4 pb-32 md:pb-6 md:pl-32">
+        <div className="titulo" role="heading" aria-level={1}>
+          <b>{actual.jp[0]}</b>{actual.jp.slice(1)}<small>{actual.nombre}</small>
+        </div>
         <Avisos key={`${vista}-${version}`} />
-
         <Contenido key={version} vista={vista} />
-
-        {/* Registro rápido */}
-        <RegistroRapido
-          onGuardado={() => setVersion(v => v + 1)}
-        />
-
       </main>
 
-      {/* Teléfono: barra inferior */}
-      <nav className="fixed inset-x-0 bottom-0 border-t border-[#E1E6F0] bg-[#FFFFFF] pb-[env(safe-area-inset-bottom)] md:hidden dark:border-[#343D5C] dark:bg-[#222941]">
-
-        {mas && (
-          <div className="grid grid-cols-2 gap-2 border-b border-[#E1E6F0] p-3 dark:border-[#343D5C]">
-
-            {secciones.slice(4).map(({ id, nombre, Icono }) => (
-              <button
-                key={id}
-                onClick={() => ir(id)}
-                className={`flex items-center gap-2 rounded-xl p-3 ${vista === id ? activo : inactivo
-                  }`}
-              >
-                <Icono size={20} />
-                {nombre}
-              </button>
-            ))}
-
-            <button
-              onClick={() => supabase.auth.signOut()}
-              className={`col-span-2 flex items-center justify-center gap-2 p-3 ${inactivo}`}
-            >
-              <LogOut size={20} />
-              Cerrar sesión
-            </button>
-
-          </div>
-        )}
-
-        <div className="grid grid-cols-5 text-xs">
-
-          {secciones.slice(0, 4).map(({ id, nombre, Icono }) => (
-            <button
-              key={id}
-              onClick={() => ir(id)}
-              className={`flex flex-col items-center gap-1 py-2 ${vista === id ? activo : inactivo
-                }`}
-            >
-              <Icono size={22} />
-              {nombre}
-            </button>
+      {mas && (
+        <div className="br-menu">
+          {enMenu.map(({ id, nombre, Icono }) => (
+            <button key={id} onClick={() => ir(id)}><Icono size={18} />{nombre}</button>
           ))}
-
-          <button
-            onClick={() => setMas(!mas)}
-            aria-expanded={mas}
-            className={`flex flex-col items-center gap-1 py-2 ${mas ? activo : inactivo
-              }`}
-          >
-            <Ellipsis size={22} />
-            Más
-          </button>
-
+          <button onClick={() => supabase.auth.signOut()}><LogOut size={18} />Cerrar sesión</button>
         </div>
-      </nav>
+      )}
 
+      <Barra vista={vista}>
+        {yo}
+        {boton(secciones[0], true)}
+        {boton(secciones[1], true)}
+        {nuevo}
+        {boton(secciones[2], true)}
+        {boton(secciones[3], true)}
+        <button className="br-item" aria-expanded={mas} onClick={() => setMas(!mas)}
+          data-activo={enMenu.some(s => s.id === vista)}>
+          <Ellipsis size={21} />Más
+        </button>
+      </Barra>
     </div>
   )
 }

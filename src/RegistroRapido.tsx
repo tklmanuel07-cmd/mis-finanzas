@@ -1,4 +1,3 @@
-
 import { useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import Movimientos from './Movimientos'
@@ -23,11 +22,12 @@ export default function RegistroRapido({ onGuardado }: { onGuardado: () => void 
 
     return (
         <>
-            {/* Botón flotante */}
+            {/* Botón dentro de barra */}
             <button
+                type="button"
                 onClick={abrir}
                 aria-label="Registrar movimiento"
-                className="fixed bottom-24 right-4 z-10 rounded-full bg-[#4F5D85] p-4 text-[#FFFFFF] shadow-lg md:bottom-6 md:right-6"
+                className="br-mas"
             >
                 <Plus />
             </button>
@@ -46,7 +46,7 @@ export default function RegistroRapido({ onGuardado }: { onGuardado: () => void 
             <dialog
                 ref={ventana}
                 onClose={() => setAbierto(false)}
-                className="m-auto max-h-[90dvh] w-[min(92vw,28rem)] rounded-2xl bg-[#EEF1FA] p-3 text-[#252D43] backdrop:bg-black/40"
+                className="m-auto max-h-[90dvh] w-[min(92vw,28rem)] rounded-2xl bg-[#12161c] p-3 text-white backdrop:bg-black/40"
             >
                 <div className="mb-3 flex items-center gap-2">
                     {(['gasto', 'ingreso'] as const).map(t => (

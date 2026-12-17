@@ -1,8 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { supabase } from './supabase'
 import RecorteFoto from './RecorteFoto'
-import { ponerTema } from './tema'
-import Respaldo from './Respaldo'
 
 type Campo = 'foto' | 'fondo' | 'banner'
 
@@ -26,9 +24,6 @@ export default function Perfil() {
     const [clave, setClave] = useState('')
     const [fallo, setFallo] = useState(false)
     const [mensaje, setMensaje] = useState('')
-    const [tema, setTema] = useState(
-        document.documentElement.dataset.tema ?? 'claro'
-    )
     const [avisosActivos, setAvisosActivos] = useState(
         localStorage.getItem('avisos') !== 'no'
     )
@@ -132,12 +127,6 @@ export default function Perfil() {
 
         setClave('')
         setMensaje(error ? 'No se pudo cambiar la contraseña.' : 'Contraseña cambiada.')
-    }
-
-    function cambiarTema() {
-        const nuevoTema = tema === 'oscuro' ? 'claro' : 'oscuro'
-        ponerTema(nuevoTema)
-        setTema(nuevoTema)
     }
 
     function cambiarAvisos(activados: boolean) {
@@ -327,29 +316,8 @@ export default function Perfil() {
                 <div>
                     <p className="font-bold">Apariencia</p>
                     <p className="text-sm text-slate-400">
-                        Personaliza los colores de la aplicación.
+                        El tema oscuro tipo ORYZO está activo de forma fija.
                     </p>
-
-                    <div className="mt-3 flex items-center justify-between gap-3">
-                        <div>
-                            <p className="font-semibold">
-                                Tema {tema === 'oscuro' ? 'oscuro' : 'claro'}
-                            </p>
-
-                            <p className="text-sm text-slate-400">
-                                {tema === 'oscuro'
-                                    ? 'Azul grisáceo oscuro'
-                                    : 'Paleta clara original'}
-                            </p>
-                        </div>
-
-                        <button
-                            className="rounded-xl bg-emerald-600 px-4 py-2"
-                            onClick={cambiarTema}
-                        >
-                            Cambiar tema
-                        </button>
-                    </div>
                 </div>
 
                 <div className="border-t border-slate-700 pt-4">

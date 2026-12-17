@@ -1,15 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, PiggyBank } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import { supabase } from './supabase'
-import { imagenes } from './imagenes'
-
-const campo = 'w-full rounded-xl border border-[#E1E6F0] bg-[#F5F7FD] p-3'
+import './Login.css'
 
 export default function Login() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [ver, setVer] = useState(false)
-    const [recordar, setRecordar] = useState(true)
     const [mensaje, setMensaje] = useState('')
     const [cargando, setCargando] = useState(false)
 
@@ -17,7 +14,7 @@ export default function Login() {
         e.preventDefault()
         setCargando(true)
         setMensaje('')
-        localStorage.setItem('recordar', recordar ? 'si' : 'no')
+        localStorage.removeItem('recordar') // la sesión queda recordada
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) setMensaje('No se pudo iniciar sesión. Revisa tu correo, contraseña y conexión.')
         setCargando(false)
@@ -33,56 +30,42 @@ export default function Login() {
     }
 
     return (
-        <main className="grid min-h-screen place-items-center bg-[#A8B4D8] p-4">
-            <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-[#FFFFFF] shadow-xl md:grid-cols-2">
-                <div className="relative h-44 bg-[#DCE1F0] md:h-auto">
-                    <img src={imagenes.login} alt=""
-                        onError={e => (e.currentTarget.style.display = 'none')}
-                        className="absolute inset-0 h-full w-full object-cover object-top" />
-                </div>
+        <main className="lg">
+            <p className="lg-frase" lang="ja">
+                <span><b>君</b>だって</span>
+                <span>私の理想なんだよ</span>
+            </p>
 
-                <form onSubmit={entrar} className="space-y-4 p-6 md:p-10">
-                    <div className="flex items-center gap-2 text-[#4F5D85]">
-                        <PiggyBank size={32} />
-                        <h1 className="text-2xl font-bold">Mis Finanzas</h1>
-                    </div>
+            <form className="lg-panel" onSubmit={entrar}>
+                <h1>Iniciar sesión</h1>
 
-                    <label className="block space-y-1">
-                        <span>Correo</span>
-                        <input className={campo} type="email" autoComplete="email" required
-                            value={email} onChange={e => setEmail(e.target.value)} />
-                    </label>
+                <label className="lg-campo">
+                    <input type="email" placeholder="Correo" aria-label="Correo" autoComplete="email"
+                        required value={email} onChange={e => setEmail(e.target.value)} />
+                    <Mail size={18} className="lg-icono" />
+                </label>
 
-                    <label className="block space-y-1">
-                        <span>Contraseña</span>
-                        <span className="relative block">
-                            <input className={`${campo} pr-12`} type={ver ? 'text' : 'password'}
-                                autoComplete="current-password" required
-                                value={password} onChange={e => setPassword(e.target.value)} />
-                            <button type="button" onClick={() => setVer(!ver)}
-                                aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                                className="absolute right-3 top-3 text-[#5F6880]">
-                                {ver ? <EyeOff /> : <Eye />}
-                            </button>
-                        </span>
-                    </label>
-
-                    <label className="flex items-center gap-2">
-                        <input type="checkbox" checked={recordar} onChange={e => setRecordar(e.target.checked)} />
-                        Recordar sesión
-                    </label>
-
-                    {mensaje && <p role="alert" className="rounded-xl bg-[#F5F7FD] p-3">{mensaje}</p>}
-
-                    <button disabled={cargando}
-                        className="w-full rounded-xl bg-[#4F5D85] p-3 font-semibold text-[#FFFFFF] disabled:opacity-50">
-                        {cargando ? 'Entrando…' : 'Iniciar sesión'}
+                <label className="lg-campo">
+                    <input type={ver ? 'text' : 'password'} placeholder="Contraseña" aria-label="Contraseña"
+                        autoComplete="current-password" required
+                        value={password} onChange={e => setPassword(e.target.value)} />
+                    <button type="button" className="lg-icono" onClick={() => setVer(!ver)}
+                        aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+                        {ver ? <EyeOff size={18} /> : password ? <Eye size={18} /> : <Lock size={18} />}
                     </button>
-                    <button type="button" onClick={recuperar} className="w-full text-sm text-[#4F5D85] underline">
+                </label>
+
+                {mensaje && <p role="alert">{mensaje}</p>}
+
+                <div className="lg-acciones">
+                    <button className="lg-boton" disabled={cargando}>
+                        {cargando ? 'Entrando…' : 'Iniciar sesión  >'}
+                    </button>
+                    <button type="button" className="lg-enlace" onClick={recuperar}>
                         ¿Olvidaste tu contraseña?
                     </button>
-                </form>
-            </div>
+                </div>
+            </form>
         </main>
     )
 }

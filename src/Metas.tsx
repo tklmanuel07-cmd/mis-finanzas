@@ -36,7 +36,11 @@ export default function Metas() {
         const rutas = data.flatMap(m => m.imagen ? [m.imagen] : [])
         if (!rutas.length) return
         const r = await archivos().createSignedUrls(rutas, 3600)
-        setUrls(Object.fromEntries((r.data ?? []).map(x => [x.path ?? '', x.signedUrl])))
+        const mapa: Record<string, string> = {}
+        for (const x of r.data ?? []) {
+            if (x.signedUrl) mapa[x.path ?? ''] = x.signedUrl
+        }
+        setUrls(mapa)
     }
     useEffect(() => { cargar() }, [])
 

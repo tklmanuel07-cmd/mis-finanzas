@@ -135,10 +135,10 @@ export default function Graficos() {
                     {porCategoria.length === 0 ? <p>No hay gastos en este periodo.</p> : (
                         <ResponsiveContainer width="100%" height={280}>
                             <PieChart>
-                                <Pie data={porCategoria} dataKey="value" nameKey="name"
-                                    innerRadius={50} outerRadius={85} isAnimationActive={animar} />
+                                <Pie data={porCategoria} dataKey="value" nameKey="name" cx="50%"
+                                    innerRadius="55%" outerRadius="85%" isAnimationActive={animar} />
                                 <Tooltip formatter={bs} />
-                                <Legend />
+                                <Legend layout="vertical" align="right" verticalAlign="middle" />
                             </PieChart>
                         </ResponsiveContainer>
                     )}

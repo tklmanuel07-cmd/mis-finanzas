@@ -1,0 +1,152 @@
+.db {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.db-banner {
+    min-height: 170px;
+    padding: 28px 32px;
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(90deg, #fff 35%, #fff0 75%),
+        url("/assets/anime/login.webp") right 30% / cover, #fff;
+    box-shadow: 0 10px 30px rgb(30 30 36 / .08);
+}
+
+.db-banner p {
+    color: #e3364a;
+    text-shadow: 0 0 10px rgb(255 77 94 / .5);
+}
+
+.db-banner h2 {
+    font-size: clamp(1.4rem, 3vw, 2.4rem);
+    line-height: 1.2;
+}
+
+.db-banner span {
+    opacity: .6;
+    text-transform: capitalize;
+}
+
+.db-kpis {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.db-card {
+    min-width: 0;
+    padding: 20px 22px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(30 30 36 / .08);
+}
+
+.db-card h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: .8rem;
+    opacity: .75;
+}
+
+.db-card strong {
+    display: block;
+    margin: 6px 0;
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
+.db-oscura {
+    background: #1c1c22;
+    color: #fff;
+    border: 1px solid #ff6673;
+    box-shadow: 0 0 16px rgb(255 77 94 / .45);
+}
+
+.db-oscura strong {
+    font-size: 2.5rem;
+}
+
+.cara {
+    font-style: normal;
+    white-space: nowrap;
+}
+
+.feliz {
+    color: #38bdf8;
+    text-shadow: 0 0 6px #7dd3fc, 0 0 14px #7dd3fc;
+}
+
+.triste {
+    color: #e3364a;
+    text-shadow: 0 0 6px #ff4d5e, 0 0 14px #ff4d5e;
+}
+
+.db-ingreso {
+    color: #0284c7;
+}
+
+.db-barras {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 40px;
+}
+
+.db-barras i {
+    flex: 1;
+    border-radius: 4px;
+    background: #f09bb0;
+}
+
+.db-progreso {
+    height: 10px;
+    margin: 8px 0;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #eceef1;
+}
+
+.db-progreso i {
+    display: block;
+    height: 100%;
+    background: #e3364a;
+    box-shadow: 0 0 10px #ff4d5e;
+}
+
+.db-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eceef1;
+    font-size: .9rem;
+}
+
+.db-fila small {
+    opacity: .55;
+}
+
+.db-graf .grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.db-abajo {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+    .db-graf .grid {
+        grid-template-columns: 5fr 4fr 3fr;
+    }
+
+    .db-abajo {
+        grid-template-columns: 2fr 1fr 1fr;
+    }
+}
