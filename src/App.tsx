@@ -80,6 +80,12 @@ export default function App() {
     })
   }, [session, vista])
 
+  useEffect(() => {
+    const ir = (e: Event) => { setVista((e as CustomEvent<Vista>).detail); window.scrollTo(0, 0) }
+    window.addEventListener('ir-a', ir)
+    return () => window.removeEventListener('ir-a', ir)
+  }, [])
+
   if (!listo) return <p className="p-6">Cargando…</p>
   if (!session) return <Login />
   if (new URLSearchParams(window.location.search).has('recuperar')) return <NuevaClave />
@@ -122,7 +128,7 @@ export default function App() {
         <div className="titulo" role="heading" aria-level={1}>
           <b>{actual.jp[0]}</b>{actual.jp.slice(1)}<small>{actual.nombre}</small>
         </div>
-        <Avisos key={`${vista}-${version}`} />
+        {vista !== 'calendario' && <Avisos key={`${vista}-${version}`} />}
         <Contenido key={version} vista={vista} />
       </main>
 

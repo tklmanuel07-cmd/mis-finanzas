@@ -1,0 +1,201 @@
+.es {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+}
+
+.es-card {
+    min-width: 0;
+    padding: 20px 22px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(30 30 36 / .08);
+    animation: subir .6s ease-out backwards;
+}
+
+.es-card h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: .85rem;
+}
+
+.es-kpis {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.es-kpis strong {
+    display: block;
+    font-size: 1.8rem;
+    overflow-wrap: anywhere;
+}
+
+.es small {
+    display: block;
+    opacity: .65;
+}
+
+.es em {
+    font-style: normal;
+    white-space: nowrap;
+}
+
+.es-oscura {
+    background: #1c1c22;
+    color: #fff;
+    border: 1px solid #ff6673;
+    box-shadow: 0 0 16px rgb(255 77 94 / .45);
+}
+
+.es-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.es-chips button {
+    padding: 9px 18px;
+    border: 1px solid #f7c6d0;
+    border-radius: 99px;
+    background: #fff;
+    font-size: .85rem;
+}
+
+.es-chips button[aria-pressed="true"] {
+    background: #e3364a;
+    color: #fff;
+    border-color: #e3364a;
+    box-shadow: 0 0 14px rgb(255 77 94 / .6);
+}
+
+.es-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.es-lado {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    align-content: start;
+}
+
+.es dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eceef1;
+    font-size: .85rem;
+}
+
+.es dt {
+    opacity: .65;
+}
+
+.es dd {
+    font-weight: 700;
+    text-align: right;
+}
+
+.es-nota {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #f3f4f6;
+    font-size: .8rem;
+}
+
+.es-dona-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.es-dona-fila> :first-child {
+    flex: 1 1 170px;
+    min-width: 0;
+}
+
+.es-dona-fila ul {
+    flex: 1 1 180px;
+}
+
+.es-dona-fila li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid #eceef1;
+}
+
+.es-dona-fila li i {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: 50%;
+}
+
+.es-dona-fila li span {
+    flex: 1;
+    font-size: .85rem;
+}
+
+.es-top {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    font-size: .85rem;
+}
+
+.es-barra {
+    height: 9px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #eceef1;
+}
+
+.es-barra i {
+    display: block;
+    height: 100%;
+    background: #e3364a;
+    box-shadow: 0 0 8px #ff4d5e;
+}
+
+.es-vacio {
+    padding: 36px 0;
+    text-align: center;
+    opacity: .65;
+}
+
+@media (min-width: 1100px) {
+    .es-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 360px;
+        grid-template-areas:
+            "flujo flujo lado" "dona semana lado";
+    }
+
+    .es-flujo {
+        grid-area: flujo;
+    }
+
+    .es-dona {
+        grid-area: dona;
+    }
+
+    .es-semana {
+        grid-area: semana;
+    }
+
+    .es-lado {
+        grid-area: lado;
+    }
+}

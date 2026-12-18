@@ -1,193 +1,470 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { supabase } from './supabase'
 import Anillo from './Anillo'
+import './Metas.css'
 
 type Aporte = { id: string; importe: number; fecha: string }
 type Meta = {
     id: string; nombre: string; objetivo: number; fecha_estimada: string | null
     imagen: string | null; aportaciones: Aporte[]
 }
-const campo = 'w-full rounded-xl border border-slate-700 bg-slate-900 p-2'
-const boton = 'rounded-xl bg-emerald-600 px-4 py-2'
-const archivos = () => supabase.storage.from('perfil')
 
-function estimar(m: Meta, ahorrado: number) {
-    const falta = Number(m.objetivo) - ahorrado
-    if (falta <= 0) return '¡Meta lograda!'
-    if (!ahorrado) return 'Haz un aporte para calcular el tiempo.'
+const DIAS_SEMANA = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']
+const archivos = () => supabase.storage.from('perfil')
+const bs = (v: number) => `Bs ${v.toFixed(2)}`
+const centavos = (v: number) => Math.round(Number(v) * 100)
+const ahorrado = (m: Meta) => m.aportaciones.reduce((s, a) => s + centavos(a.importe), 0) / 100
+const falta = (m: Meta) => Math.max(0, centavos(m.objetivo) - centavos(ahorrado(m))) / 100
+const avance = (m: Meta) => Math.min(100, (ahorrado(m) / Number(m.objetivo)) * 100)
+const hoyBolivia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' })
+const fechaCorta = (f: string) => f.split('-').reverse().join('/')
+const diasHasta = (fecha: string) =>
+    Math.round((Date.parse(fecha) - Date.parse(hoyBolivia())) / 86400000)
+
+function ritmo(m: Meta) {
+    if (!falta(m)) return '¡Meta lograda!'
+    if (!m.aportaciones.length) return 'Haz tu primer aporte para calcular el ritmo.'
     const primero = Math.min(...m.aportaciones.map(a => Date.parse(a.fecha)))
-    const dias = Math.max(30, (Date.now() - primero) / 86400000)
-    return `A este ritmo, faltan unos ${Math.ceil(falta / (ahorrado / dias))} días.`
+    const dias = Math.max(30, (Date.parse(hoyBolivia()) - primero) / 86400000)
+    return `A este ritmo faltan unos ${Math.ceil(falta(m) / (ahorrado(m) / dias))} días.`
+}
+
+function sumarMeses(meses: number) {
+    const d = new Date(`${hoyBolivia()}T12:00:00Z`)
+    const dia = d.getUTCDate()
+    d.setUTCDate(1)
+    d.setUTCMonth(d.getUTCMonth() + meses)
+    const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+    d.setUTCDate(Math.min(dia, ultimo))
+    return d.toISOString().slice(0, 10)
+}
+
+function construirCeldasMes(anio: number, mesIdx: number) {
+    const primerDia = new Date(Date.UTC(anio, mesIdx, 1))
+    const inicioOffset = (primerDia.getUTCDay() + 6) % 7
+    const totalDias = new Date(Date.UTC(anio, mesIdx + 1, 0)).getUTCDate()
+    const celdas: { iso: string | null; dia: number | null }[] = []
+
+    for (let i = 0; i < inicioOffset; i++) celdas.push({ iso: null, dia: null })
+    for (let dia = 1; dia <= totalDias; dia++) {
+        const mm = String(mesIdx + 1).padStart(2, '0')
+        const dd = String(dia).padStart(2, '0')
+        celdas.push({ iso: `${anio}-${mm}-${dd}`, dia })
+    }
+    return celdas
 }
 
 export default function Metas() {
     const [metas, setMetas] = useState<Meta[]>([])
     const [urls, setUrls] = useState<Record<string, string>>({})
+    const [cargado, setCargado] = useState(false)
     const [editando, setEditando] = useState<Meta | null>(null)
+    const [nombre, setNombre] = useState('')
+    const [objetivo, setObjetivo] = useState('')
+    const [fecha, setFecha] = useState('')
+    const [calendarioAbierto, setCalendarioAbierto] = useState(false)
+    const [vistaMes, setVistaMes] = useState(() => {
+        const [y, m] = hoyBolivia().split('-').map(Number)
+        return { anio: y, mes: m - 1 }
+    })
+    const [archivo, setArchivo] = useState<File | null>(null)
+    const [previa, setPrevia] = useState('')
+    const [montos, setMontos] = useState<Record<string, string>>({})
+    const [filtro, setFiltro] = useState('')
+    const [confirmar, setConfirmar] = useState('')
     const [mensaje, setMensaje] = useState('')
-    const [guardando, setGuardando] = useState(false)
+    const [ocupado, setOcupado] = useState(false)
+
+    const fechaHoy = hoyBolivia()
 
     async function cargar() {
         const { data, error } = await supabase.from('metas')
             .select('id, nombre, objetivo, fecha_estimada, imagen, aportaciones(id, importe, fecha)')
             .order('nombre')
+        setCargado(true)
         if (error) return setMensaje('No se pudieron cargar las metas.')
-        setMetas(data)
-        const rutas = data.flatMap(m => m.imagen ? [m.imagen] : [])
+        const lista = data as Meta[]
+        setMetas(lista)
+        const rutas = lista.flatMap(m => (m.imagen ? [m.imagen] : []))
         if (!rutas.length) return
         const r = await archivos().createSignedUrls(rutas, 3600)
-        const mapa: Record<string, string> = {}
-        for (const x of r.data ?? []) {
-            if (x.signedUrl) mapa[x.path ?? ''] = x.signedUrl
-        }
-        setUrls(mapa)
+        setUrls(Object.fromEntries((r.data ?? []).flatMap(x =>
+            x.path && x.signedUrl ? [[x.path, x.signedUrl] as const] : [])))
     }
     useEffect(() => { cargar() }, [])
 
-    async function guardar(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault()
-        const form = e.currentTarget
-        const f = new FormData(form)
-        const archivo = f.get('imagen') as File
-        setGuardando(true)
-        let imagen = editando?.imagen ?? null
+    useEffect(() => {
+        if (!archivo) return setPrevia('')
+        const url = URL.createObjectURL(archivo)
+        setPrevia(url)
+        return () => URL.revokeObjectURL(url)
+    }, [archivo])
 
-        if (archivo.size) {
-            const { data: u } = await supabase.auth.getUser()
-            const ruta = `${u.user?.id}/meta-${Date.now()}.${archivo.type.split('/')[1]}`
+    // La confirmación de borrado se cancela sola
+    useEffect(() => {
+        if (!confirmar) return
+        const t = window.setTimeout(() => setConfirmar(''), 4000)
+        return () => clearTimeout(t)
+    }, [confirmar])
+
+    function sincronizarMes(isoFecha: string) {
+        const base = isoFecha || fechaHoy
+        const [y, m] = base.split('-').map(Number)
+        if (y && m) setVistaMes({ anio: y, mes: m - 1 })
+    }
+
+    function limpiar() {
+        setEditando(null); setNombre(''); setObjetivo(''); setFecha('')
+        setCalendarioAbierto(false); sincronizarMes(fechaHoy); setArchivo(null)
+    }
+
+    function editar(m: Meta) {
+        setEditando(m); setNombre(m.nombre); setObjetivo(String(m.objetivo))
+        setFecha(m.fecha_estimada ?? ''); sincronizarMes(m.fecha_estimada ?? fechaHoy)
+        setCalendarioAbierto(false); setArchivo(null); setMensaje('')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+
+    function cambiarMes(delta: number) {
+        setVistaMes(prev => {
+            const d = new Date(Date.UTC(prev.anio, prev.mes + delta, 1))
+            return { anio: d.getUTCFullYear(), mes: d.getUTCMonth() }
+        })
+    }
+
+    function elegirImagen(f: File | undefined) {
+        if (!f) return
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 20 * 1024 * 1024) {
+            return setMensaje('Usa una imagen JPG, PNG o WebP de menos de 20 MB.')
+        }
+        setArchivo(f); setMensaje('')
+    }
+
+    async function guardar(e: FormEvent) {
+        e.preventDefault()
+        if (!nombre.trim()) return setMensaje('Escribe el nombre de la meta.')
+        setOcupado(true)
+        let imagen = editando?.imagen ?? null
+        if (archivo) {
+            const { data } = await supabase.auth.getUser()
+            const ruta = `${data.user?.id}/meta-${Date.now()}.${archivo.type.split('/')[1]}`
             const { error } = await archivos().upload(ruta, archivo)
             if (error) {
-                setGuardando(false)
-                return setMensaje('No se pudo subir la imagen. Usa JPG, PNG o WebP de menos de 20 MB.')
+                setOcupado(false)
+                return setMensaje('No se pudo subir la imagen.')
             }
             imagen = ruta
         }
-
         const datos = {
-            nombre: String(f.get('nombre')).trim(), objetivo: Number(f.get('objetivo')),
-            fecha_estimada: f.get('fecha') || null, imagen,
+            nombre: nombre.trim(), objetivo: Number(objetivo), fecha_estimada: fecha || null, imagen,
         }
         const { error } = editando
             ? await supabase.from('metas').update(datos).eq('id', editando.id)
             : await supabase.from('metas').insert(datos)
-        setGuardando(false)
-        if (error) return setMensaje('No se pudo guardar la meta.')
+        if (error) {
+            if (archivo && imagen) await archivos().remove([imagen])
+            setOcupado(false)
+            return setMensaje('No se pudo guardar la meta.')
+        }
         if (editando?.imagen && editando.imagen !== imagen) await archivos().remove([editando.imagen])
-        form.reset()
-        setEditando(null)
-        setMensaje('Meta guardada.')
-        cargar()
+        limpiar()
+        setMensaje('Meta guardada. (≧▽≦)')
+        await cargar()
+        setOcupado(false)
     }
 
-    async function aportar(e: FormEvent<HTMLFormElement>, meta_id: string) {
+    async function aportar(e: FormEvent, meta_id: string) {
         e.preventDefault()
-        const form = e.currentTarget
-        const importe = Number(new FormData(form).get('importe'))
-        const { error } = await supabase.from('aportaciones').insert({ meta_id, importe })
-        if (error) return setMensaje('No se pudo guardar el aporte.')
-        form.reset()
-        setMensaje('Aporte registrado.')
-        cargar()
+        setOcupado(true)
+        const { error } = await supabase.from('aportaciones')
+            .insert({ meta_id, importe: Number(montos[meta_id]) })
+        if (error) setMensaje('No se pudo guardar el aporte.')
+        else {
+            setMontos(a => ({ ...a, [meta_id]: '' }))
+            setMensaje('Aporte registrado. (✧ω✧)')
+            await cargar()
+        }
+        setOcupado(false)
     }
 
     async function quitarAporte(id: string) {
-        if (!window.confirm('¿Quitar este aporte?')) return
+        if (confirmar !== id) return setConfirmar(id)
+        setConfirmar('')
         const { error } = await supabase.from('aportaciones').delete().eq('id', id)
-        if (error) return setMensaje('No se pudo quitar.')
+        if (error) return setMensaje('No se pudo quitar el aporte.')
+        setMensaje('Aporte quitado.')
         cargar()
     }
 
     async function eliminar(m: Meta) {
-        if (!window.confirm(`¿Eliminar la meta "${m.nombre}" y sus aportes?`)) return
+        if (confirmar !== m.id) return setConfirmar(m.id)
+        setConfirmar('')
         const { error } = await supabase.from('metas').delete().eq('id', m.id)
-        if (error) return setMensaje('No se pudo eliminar.')
+        if (error) return setMensaje('No se pudo eliminar la meta.')
         if (m.imagen) await archivos().remove([m.imagen])
-        if (editando?.id === m.id) setEditando(null)
+        if (editando?.id === m.id) limpiar()
+        if (filtro === m.id) setFiltro('')
+        setMensaje('Meta eliminada.')
         cargar()
     }
 
-    const ahorro = (m: Meta) =>
-        m.aportaciones.reduce((s, a) => s + Math.round(Number(a.importe) * 100), 0) / 100
-    const objetivoTotal = metas.reduce((s, m) => s + Number(m.objetivo), 0)
-    const ahorroTotal = metas.reduce((s, m) => s + ahorro(m), 0)
+    // Resumen
+    const totalObjetivo = metas.reduce((s, m) => s + centavos(m.objetivo), 0) / 100
+    const totalAhorrado = metas.reduce((s, m) => s + centavos(ahorrado(m)), 0) / 100
+    const totalFalta = metas.reduce((s, m) => s + centavos(falta(m)), 0) / 100
+    const global = totalObjetivo ? Math.min(100, (totalAhorrado / totalObjetivo) * 100) : 0
+    const pendientes = metas.filter(m => falta(m) > 0)
+    const logradas = metas.length - pendientes.length
+    const proxima = [...pendientes].sort((a, b) =>
+        (a.fecha_estimada ?? '9999').localeCompare(b.fecha_estimada ?? '9999') || avance(b) - avance(a))[0]
 
-    function plan(m: Meta) {
-        const falta = Number(m.objetivo) - ahorro(m)
-        if (falta <= 0) return '¡Lograda!'
-        const dias = m.fecha_estimada
-            ? Math.ceil((Date.parse(m.fecha_estimada) - Date.now()) / 86400000) : 0
-        return dias > 0 ? `Ahorra Bs ${(falta / dias).toFixed(2)} por día`
-            : `Faltan Bs ${falta.toFixed(2)}`
-    }
+    const historial = metas
+        .flatMap(m => m.aportaciones.map(a => ({ ...a, meta: m.nombre, metaId: m.id })))
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    const visibles = historial.filter(a => !filtro || a.metaId === filtro)
+
+    const meses = Array.from({ length: 6 }, (_, i) => {
+        const clave = sumarMeses(i - 5).slice(0, 7)
+        return {
+            mes: `${clave.slice(5)}/${clave.slice(2, 4)}`,
+            total: historial.filter(a => a.fecha.startsWith(clave))
+                .reduce((s, a) => s + centavos(a.importe), 0) / 100,
+        }
+    })
+
+    const celdas = construirCeldasMes(vistaMes.anio, vistaMes.mes)
+    const etiquetaMes = new Date(Date.UTC(vistaMes.anio, vistaMes.mes, 15))
+        .toLocaleDateString('es-BO', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
     return (
-        <div className="grid items-start gap-4 xl:grid-cols-[28rem_minmax(0,1fr)]">
-            <section className="min-w-0 space-y-4">
-                <form key={editando?.id ?? 'nueva'} onSubmit={guardar}
-                    className="space-y-2 rounded-2xl bg-slate-800 p-4">
-                    <h2 className="text-xl font-bold">{editando ? 'Editar meta' : 'Nueva meta'}</h2>
-                    <input name="nombre" required defaultValue={editando?.nombre}
-                        aria-label="Nombre" placeholder="¿Qué quieres comprar?" className={campo} />
-                    <input name="objetivo" type="number" min="0.01" step="0.01" required
-                        defaultValue={editando?.objetivo} aria-label="Importe objetivo"
-                        placeholder="Cuánto cuesta (Bs)" className={campo} />
-                    <label className="block">Fecha estimada
-                        <input name="fecha" type="date" defaultValue={editando?.fecha_estimada ?? ''} className={campo} />
+        <div className="mt">
+            <div className="mt-kpis">
+                <article className="mt-card mt-oscura">
+                    <h3>Total ahorrado<em className="mv-feliz">(≧▽≦)</em></h3>
+                    <strong>{bs(totalAhorrado)}</strong>
+                    <small>{Math.floor(global)} % de {bs(totalObjetivo)}</small>
+                </article>
+                <article className="mt-card">
+                    <h3>Metas activas<em className="mv-feliz">(^ω^)</em></h3>
+                    <strong>{pendientes.length}</strong>
+                    <small>{logradas} {logradas === 1 ? 'lograda' : 'logradas'} de {metas.length}</small>
+                </article>
+                <article className="mt-card">
+                    <h3>Falta por ahorrar<em className="mv-triste">(・_・;)</em></h3>
+                    <strong>{bs(totalFalta)}</strong>
+                    <small>Suma de las metas pendientes</small>
+                </article>
+                <article className="mt-card">
+                    <h3>Próxima meta<em className="mv-feliz">(✧ω✧)</em></h3>
+                    <strong>{proxima?.nombre ?? 'Ninguna'}</strong>
+                    <small>{!proxima ? 'Crea una meta nueva'
+                        : proxima.fecha_estimada ? `${fechaCorta(proxima.fecha_estimada)} · ${Math.floor(avance(proxima))} %`
+                            : `Sin fecha · ${Math.floor(avance(proxima))} %`}</small>
+                </article>
+            </div>
+
+            <div className="mt-col">
+                <form onSubmit={guardar} className="mt-card mt-form">
+                    <h2>目標 · {editando ? 'Editar meta' : 'Nueva meta'}</h2>
+                    <input required value={nombre} onChange={e => setNombre(e.target.value)}
+                        aria-label="Nombre" placeholder="¿Qué quieres comprar?" />
+                    <input type="number" min="0.01" step="0.01" required value={objetivo}
+                        onChange={e => setObjetivo(e.target.value)} aria-label="Importe objetivo"
+                        placeholder="Cuánto cuesta (Bs)" />
+
+                    <div className="mt-etiqueta">
+                        <span>Fecha estimada (opcional)</span>
+                        <div className="cal"
+                            onKeyDown={e => {
+                                if (e.key === 'Escape' && calendarioAbierto) { e.preventDefault(); setCalendarioAbierto(false) }
+                            }}
+                            onBlur={e => {
+                                if (!e.currentTarget.contains(e.relatedTarget)) setCalendarioAbierto(false)
+                            }}>
+                            <button type="button" className="cal-boton" aria-label="Fecha estimada" aria-expanded={calendarioAbierto}
+                                onClick={() => {
+                                    sincronizarMes(fecha)
+                                    setCalendarioAbierto(!calendarioAbierto)
+                                }}>
+                                <span><CalendarDays size={17} />{fecha ? fechaCorta(fecha) : 'Elige una fecha'}</span>
+                                <ChevronDown size={18} />
+                            </button>
+                            {calendarioAbierto && (
+                                <div className="cal-menu" role="dialog" aria-label="Elegir fecha estimada">
+                                    <div className="cal-cabecera">
+                                        <button type="button" aria-label="Mes anterior" onClick={() => cambiarMes(-1)}>
+                                            <ChevronLeft size={16} />
+                                        </button>
+                                        <b>{etiquetaMes}</b>
+                                        <button type="button" aria-label="Mes siguiente" onClick={() => cambiarMes(1)}>
+                                            <ChevronRight size={16} />
+                                        </button>
+                                    </div>
+                                    <div className="cal-dias-semana">
+                                        {DIAS_SEMANA.map(d => <span key={d}>{d}</span>)}
+                                    </div>
+                                    <div className="cal-grid">
+                                        {celdas.map((c, idx) => !c.iso ? (
+                                            <span key={`v-${idx}`} className="cal-vacio" />
+                                        ) : (
+                                            <button key={c.iso} type="button"
+                                                className={c.iso === fecha ? 'cal-dia seleccionada' : c.iso === fechaHoy ? 'cal-dia hoy' : 'cal-dia'}
+                                                onClick={() => { setFecha(c.iso!); setCalendarioAbierto(false) }}>
+                                                {c.dia}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="cal-pie">
+                                        {fecha && (
+                                            <button type="button" className="cal-limpiar"
+                                                onClick={() => { setFecha(''); setCalendarioAbierto(false) }}>
+                                                Quitar fecha
+                                            </button>
+                                        )}
+                                        <button type="button" onClick={() => {
+                                            setFecha(fechaHoy); sincronizarMes(fechaHoy); setCalendarioAbierto(false)
+                                        }}>Hoy</button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="mt-chips">
+                        {([[1, '1 mes'], [3, '3 meses'], [6, '6 meses'], [12, '1 año']] as const).map(([n, t]) => (
+                            <button key={n} type="button" aria-pressed={fecha === sumarMeses(n)}
+                                onClick={() => {
+                                    const nueva = sumarMeses(n)
+                                    setFecha(nueva)
+                                    sincronizarMes(nueva)
+                                }}>{t}</button>
+                        ))}
+                    </div>
+
+                    <label className="mt-imagen">
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-oculto"
+                            onChange={e => { elegirImagen(e.target.files?.[0]); e.target.value = '' }} />
+                        {previa || (editando?.imagen && urls[editando.imagen])
+                            ? <img src={previa || urls[editando?.imagen ?? '']} alt="Vista previa" />
+                            : <span>画像 · Elegir imagen (opcional)</span>}
                     </label>
-                    <label className="block">Imagen (opcional)
-                        <input name="imagen" type="file" accept="image/jpeg,image/png,image/webp" className={campo} />
-                    </label>
-                    <button disabled={guardando} className={boton}>
-                        {guardando ? 'Guardando…' : 'Guardar meta'}
+                    {archivo && <button type="button" onClick={() => setArchivo(null)}>Quitar selección</button>}
+                    <button disabled={ocupado} className="mt-boton">
+                        {ocupado ? 'Guardando…' : 'Guardar meta'}
                     </button>
-                    {editando && <button type="button" onClick={() => setEditando(null)} className="px-4">Cancelar</button>}
+                    {editando && <button type="button" onClick={limpiar}>Cancelar edición</button>}
                 </form>
 
-                {mensaje && <p role="status">{mensaje}</p>}
+                {mensaje && <p role="status" className="mt-aviso">{mensaje}</p>}
 
-                {metas.map(m => {
-                    const ahorrado = ahorro(m)
-                    const pct = Math.min(100, (ahorrado / Number(m.objetivo)) * 100)
-                    return (
-                        <article key={m.id} className="space-y-2 overflow-hidden rounded-2xl bg-slate-800 p-4">
-                            {m.imagen && urls[m.imagen] &&
-                                <img src={urls[m.imagen]} alt={m.nombre} className="h-44 w-full rounded-xl object-cover" />}
-                            <h3 className="text-lg font-bold">{m.nombre}</h3>
-                            <p>Bs {ahorrado.toFixed(2)} de Bs {Number(m.objetivo).toFixed(2)} ({Math.floor(pct)} %)</p>
-                            <div className="h-3 overflow-hidden rounded bg-slate-700">
-                                <div className="h-full bg-[#8294BA]" style={{ width: `${pct}%` }} />
-                            </div>
-                            <p className="text-slate-300">{estimar(m, ahorrado)}
-                                {m.fecha_estimada && ` Fecha prevista: ${m.fecha_estimada}.`}</p>
-                            <form onSubmit={e => aportar(e, m.id)} className="flex gap-2">
-                                <input name="importe" type="number" min="0.01" step="0.01" required
-                                    aria-label="Aporte en Bs" placeholder="Aporte (Bs)" className={campo} />
-                                <button className={boton}>Aportar</button>
-                            </form>
-                            <details>
-                                <summary>Historial de aportes</summary>
-                                {m.aportaciones.map(a => (
-                                    <p key={a.id} className="flex justify-between">
-                                        {a.fecha}: Bs {Number(a.importe).toFixed(2)}
-                                        <button onClick={() => quitarAporte(a.id)} className="text-rose-400">Quitar</button>
-                                    </p>
-                                ))}
-                            </details>
-                            <div className="flex gap-4">
-                                <button onClick={() => { setEditando(m); window.scrollTo(0, 0) }} className="text-sky-400">Editar</button>
-                                <button onClick={() => eliminar(m)} className="text-rose-400">Eliminar</button>
-                            </div>
-                        </article>
-                    )
-                })}
-            </section>
-            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-                <Anillo titulo="Todas tus metas" pct={objetivoTotal ? (ahorroTotal / objetivoTotal) * 100 : 0}
-                    detalle={`Bs ${ahorroTotal.toFixed(2)} de Bs ${objetivoTotal.toFixed(2)}`} />
                 {metas.map(m => (
-                    <Anillo key={m.id} titulo={m.nombre} detalle={plan(m)}
-                        pct={(ahorro(m) / Number(m.objetivo)) * 100} />
+                    <article key={m.id} className="mt-card mt-meta">
+                        {m.imagen && urls[m.imagen] && <img src={urls[m.imagen]} alt={m.nombre} />}
+                        <h3>{m.nombre}<span>{Math.floor(avance(m))} %</span></h3>
+                        <p><b>{bs(ahorrado(m))}</b> de {bs(Number(m.objetivo))}</p>
+                        <div className="mt-barra"><i style={{ width: `${avance(m)}%` }} /></div>
+                        <small>{ritmo(m)}
+                            {m.fecha_estimada && ` Fecha prevista: ${fechaCorta(m.fecha_estimada)}.`}</small>
+                        {falta(m) > 0 && (
+                            <>
+                                <div className="mt-chips">
+                                    {[10, 20, 50, 100].map(v => (
+                                        <button key={v} type="button" aria-pressed={Number(montos[m.id]) === v}
+                                            onClick={() => setMontos(a => ({ ...a, [m.id]: String(v) }))}>Bs {v}</button>
+                                    ))}
+                                </div>
+                                <form onSubmit={e => aportar(e, m.id)} className="mt-aporte">
+                                    <input type="number" min="0.01" step="0.01" required value={montos[m.id] ?? ''}
+                                        onChange={e => setMontos(a => ({ ...a, [m.id]: e.target.value }))}
+                                        aria-label={`Aporte para ${m.nombre}`} placeholder="Aporte (Bs)" />
+                                    <button disabled={ocupado} className="mt-boton">Aportar</button>
+                                </form>
+                            </>
+                        )}
+                        <div className="mt-acciones">
+                            <button type="button" onClick={() => editar(m)}>Editar</button>
+                            <button type="button" className="mt-borrar" data-confirmar={confirmar === m.id}
+                                onClick={() => eliminar(m)}>
+                                {confirmar === m.id ? '¿Borrar meta y aportes?' : 'Eliminar'}
+                            </button>
+                        </div>
+                    </article>
                 ))}
+            </div>
+
+            <div className="mt-col">
+                {cargado && !metas.length && (
+                    <p className="mt-card mt-vacio">(^ω^) Crea tu primera meta para ver tu plan de ahorro.</p>
+                )}
+                <div className="mt-anillos">
+                    <Anillo titulo="Todas tus metas" pct={global}
+                        detalle={`${bs(totalAhorrado)} de ${bs(totalObjetivo)}`} />
+                    {metas.map(m => (
+                        <Anillo key={m.id} titulo={m.nombre} pct={avance(m)}
+                            detalle={falta(m) ? `Faltan ${bs(falta(m))}` : '¡Lograda!'} />
+                    ))}
+                </div>
+
+                <div className="mt-doble">
+                    <article className="mt-card">
+                        <h3>積立 · Aportes de 6 meses</h3>
+                        <ResponsiveContainer width="100%" height={220}>
+                            <BarChart data={meses}>
+                                <XAxis dataKey="mes" />
+                                <YAxis width={45} />
+                                <Tooltip formatter={v => bs(Number(v))} />
+                                <Bar dataKey="total" name="Aportado" fill="#e3364a" radius={[8, 8, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </article>
+
+                    <article className="mt-card">
+                        <h3>計画 · Plan de ahorro</h3>
+                        {!pendientes.length && <p className="mt-vacio">No hay metas pendientes.</p>}
+                        {pendientes.map(m => {
+                            const dias = m.fecha_estimada ? diasHasta(m.fecha_estimada) : null
+                            const cuota = (periodo: number) =>
+                                bs(Math.min(falta(m), falta(m) / Math.max(1, dias ?? 1) * periodo))
+                            return (
+                                <div key={m.id} className="mt-plan">
+                                    <b>{m.nombre}</b>
+                                    {dias === null ? <small>Añade una fecha estimada para calcular el plan.</small>
+                                        : dias <= 0 ? <small className="mv-triste">La fecha ya llegó. Edita la fecha.</small>
+                                            : (
+                                                <dl>
+                                                    <div><dt>Al día</dt><dd>{cuota(1)}</dd></div>
+                                                    <div><dt>Semana</dt><dd>{cuota(7)}</dd></div>
+                                                    <div><dt>Mes</dt><dd>{cuota(30)}</dd></div>
+                                                </dl>
+                                            )}
+                                </div>
+                            )
+                        })}
+                    </article>
+                </div>
+
+                <article className="mt-card">
+                    <h3>履歴 · Aportes recientes</h3>
+                    <select value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Filtrar por meta">
+                        <option value="">Todas las metas</option>
+                        {metas.map(m => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+                    </select>
+                    <div className="mt-historial">
+                        {!visibles.length && <p className="mt-vacio">(・ω・) Aún no hay aportes.</p>}
+                        {visibles.map(a => (
+                            <div key={a.id} className="mt-fila">
+                                <span><b>{a.meta}</b><small>{fechaCorta(a.fecha)}</small></span>
+                                <strong className="mv-feliz">+ {bs(Number(a.importe))}</strong>
+                                <button type="button" className="mt-borrar" data-confirmar={confirmar === a.id}
+                                    onClick={() => quitarAporte(a.id)}>
+                                    {confirmar === a.id ? '¿Confirmar?' : 'Quitar'}
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </article>
             </div>
         </div>
     )

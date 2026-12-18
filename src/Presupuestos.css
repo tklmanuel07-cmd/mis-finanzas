@@ -1,0 +1,241 @@
+.pr {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.pr-card {
+    min-width: 0;
+    padding: 20px 22px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(30 30 36 / .08);
+    animation: subir .6s ease-out backwards;
+}
+
+.pr-card h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: .85rem;
+}
+
+.pr-kpis {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.pr-kpis strong {
+    display: block;
+    font-size: 1.8rem;
+    overflow-wrap: anywhere;
+}
+
+.pr small {
+    display: block;
+    opacity: .65;
+}
+
+.pr em {
+    font-style: normal;
+    white-space: nowrap;
+}
+
+.pr-oscura {
+    background: #1c1c22;
+    color: #fff;
+    border: 1px solid #ff6673;
+    box-shadow: 0 0 16px rgb(255 77 94 / .45);
+}
+
+.pr-aviso {
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.pr [data-estado="sin"] {
+    --tono: #b9bdc6;
+}
+
+.pr [data-estado="ok"] {
+    --tono: #38bdf8;
+}
+
+.pr [data-estado="alerta"] {
+    --tono: #e99a1c;
+}
+
+.pr [data-estado="excedido"] {
+    --tono: #e3364a;
+}
+
+.pr-periodos {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+}
+
+.pr-periodo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.pr-periodo circle:last-of-type {
+    stroke: var(--tono);
+    filter: drop-shadow(0 0 1px var(--tono));
+}
+
+.pr-estado {
+    margin-bottom: 10px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--tono);
+}
+
+.pr-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pr-chips {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+
+.pr-chips button {
+    padding: 7px 0;
+    border: 1px solid #f7c6d0;
+    border-radius: 99px;
+    font-size: .8rem;
+}
+
+.pr-chips button[aria-pressed="true"] {
+    background: #e3364a;
+    color: #fff;
+    box-shadow: 0 0 10px rgb(255 77 94 / .6);
+}
+
+.pr-linea {
+    display: flex;
+    gap: 8px;
+}
+
+.pr-linea input {
+    min-width: 0;
+    flex: 1;
+    padding: 11px 14px;
+    border: 1px solid #dcdfe4;
+    border-radius: 14px;
+    background: #f3f4f6;
+}
+
+.pr-boton {
+    padding: 0 20px;
+    border-radius: 99px;
+    background: #e3364a;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 14px rgb(255 77 94 / .5);
+}
+
+.pr .pr-quitar {
+    align-self: center;
+    padding: 5px 14px;
+    border: 1px solid #f7c6d0;
+    border-radius: 99px;
+    color: #d42a3f;
+    font-size: .8rem;
+}
+
+.pr .pr-quitar[data-confirmar="true"] {
+    background: #e3364a;
+    color: #fff;
+}
+
+.pr-abajo {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.pr-datos {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 12px;
+    font-size: .75rem;
+}
+
+.pr-datos b {
+    display: block;
+    font-size: 1.4rem;
+}
+
+.pr-categorias {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    align-items: start;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.pr-categoria {
+    padding: 14px;
+    border: 1px solid #eceef1;
+    border-radius: 18px;
+    font-size: .85rem;
+}
+
+.pr-cabeza {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.pr-cabeza button {
+    padding: 3px 12px;
+    border: 1px solid #dcdfe4;
+    border-radius: 99px;
+    font-size: .75rem;
+}
+
+.pr-barra {
+    height: 9px;
+    margin: 7px 0;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #eceef1;
+}
+
+.pr-barra i {
+    display: block;
+    height: 100%;
+    background: var(--tono);
+    box-shadow: 0 0 8px var(--tono);
+}
+
+.pr-categoria .pr-form {
+    margin-top: 12px;
+}
+
+.pr-vacio {
+    padding: 30px 0;
+    text-align: center;
+    opacity: .65;
+}
+
+@media (min-width: 1300px) {
+    .pr-abajo {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}

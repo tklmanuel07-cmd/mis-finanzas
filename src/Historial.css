@@ -1,0 +1,280 @@
+.hs {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+}
+
+.hs-izq {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    align-content: start;
+}
+
+.hs-card {
+    min-width: 0;
+    padding: 20px 22px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(30 30 36 / .08);
+    animation: subir .6s ease-out backwards;
+}
+
+.hs-card h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: .85rem;
+}
+
+.hs-kpis {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.hs-kpis strong {
+    display: block;
+    font-size: 1.8rem;
+    overflow-wrap: anywhere;
+}
+
+.hs small {
+    display: block;
+    opacity: .65;
+}
+
+.hs em {
+    font-style: normal;
+    white-space: nowrap;
+}
+
+.hs-oscura {
+    --v: #1c1c22;
+    background: #1c1c22;
+    color: #fff;
+    border: 1px solid #ff6673;
+    box-shadow: 0 0 16px rgb(255 77 94 / .45);
+}
+
+/* ─── Arte lateral difuminado (estilo Lit.Link) ───
+   La imagen entra por --arte y --pos, que pone Historial.tsx en cada tarjeta. */
+.hs-conarte,
+.hs-panel>div>article {
+    position: relative;
+    overflow: hidden;
+}
+
+.hs-conarte::before,
+.hs-panel>div>article::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 62%;
+    background: var(--arte, none) var(--pos, 80% 25%) / cover no-repeat;
+    -webkit-mask-image: linear-gradient(to left, #000 15%, transparent 95%);
+    mask-image: linear-gradient(to left, #000 15%, transparent 95%);
+    pointer-events: none;
+}
+
+.hs-conarte::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--v, #fff) 38%, transparent 85%);
+    opacity: .55;
+}
+
+.hs-conarte>*,
+.hs-panel>div>article>* {
+    position: relative;
+    z-index: 1;
+}
+
+/* Variante en banda: el arte ocupa solo la cabecera y se difumina hacia abajo y hacia la izquierda */
+.hs-banda::before,
+.hs-panel>div>article::before {
+    bottom: auto;
+    height: 120px;
+    width: 68%;
+    -webkit-mask-image: linear-gradient(to left, #000 20%, transparent 95%), linear-gradient(to bottom, #000 35%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to left, #000 20%, transparent 95%), linear-gradient(to bottom, #000 35%, transparent);
+    mask-composite: intersect;
+}
+
+.hs-banda::after {
+    display: none;
+}
+
+.hs-cab {
+    min-height: 62px;
+}
+
+.hs-cab h2 {
+    margin-bottom: 4px;
+    font-size: 1rem;
+}
+
+.hs-chips {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.hs-chips button,
+.hs-secundario {
+    padding: 8px 4px;
+    border: 1px solid #f7c6d0;
+    border-radius: 99px;
+    background: #fff;
+    font-size: .8rem;
+}
+
+.hs-chips button[aria-pressed="true"] {
+    background: #e3364a;
+    color: #fff;
+    border-color: #e3364a;
+    box-shadow: 0 0 10px rgb(255 77 94 / .6);
+}
+
+.hs-chips button:disabled,
+.hs-secundario:disabled {
+    opacity: .4;
+}
+
+.hs-campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    font-size: .8rem;
+}
+
+.hs-campos .hs-ancho {
+    grid-column: 1 / -1;
+}
+
+.hs-campos :is(input, select) {
+    width: 100%;
+    margin-top: 3px;
+    padding: 10px 12px;
+    border: 1px solid #dcdfe4;
+    border-radius: 14px;
+    background: #f3f4f6;
+    font-size: .9rem;
+}
+
+.hs-exportar {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.hs-boton {
+    padding: 12px;
+    border-radius: 99px;
+    background: #e3364a;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 14px rgb(255 77 94 / .55);
+}
+
+.hs-secundario {
+    padding: 11px;
+}
+
+.hs-tabla {
+    min-width: 0;
+}
+
+.hs-scroll {
+    max-height: 640px;
+    overflow: auto;
+}
+
+.hs table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+    white-space: nowrap;
+}
+
+.hs th {
+    position: sticky;
+    top: 0;
+    padding: 10px 12px;
+    background: #fff;
+    text-align: left;
+    font-size: .75rem;
+    opacity: .75;
+}
+
+.hs td {
+    padding: 12px;
+    border-top: 1px solid #eceef1;
+}
+
+.hs tbody tr:hover {
+    background: #fbf3f5;
+}
+
+.hs .hs-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.hs-detalle {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: .8;
+}
+
+.hs-badge {
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.hs-badge.ingreso {
+    background: #e0f4fd;
+    color: #0284c7;
+}
+
+.hs-badge.gasto {
+    background: #fde4e8;
+    color: #d42a3f;
+}
+
+.hs-mas {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.hs-vacio {
+    padding: 40px 0;
+    text-align: center;
+    opacity: .65;
+}
+
+.hs-panel>div>div:empty {
+    display: none;
+}
+
+@media (min-width: 1100px) {
+    .hs {
+        grid-template-columns: 390px minmax(0, 1fr);
+    }
+
+    .hs-kpis {
+        grid-column: 1 / -1;
+    }
+}

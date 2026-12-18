@@ -4,6 +4,7 @@ import { supabase } from './supabase'
 // Cada tabla con las columnas que la ordenan sin repetirse
 const tablas: Record<string, string[]> = {
     categorias: ['id'], movimientos: ['id'], presupuestos: ['periodo'],
+    presupuestos_categoria: ['categoria_id'],
     metas: ['id'], aportaciones: ['id'], prestamos: ['id'],
     pagos_prestamo: ['id'], perfiles: ['user_id'],
 }
